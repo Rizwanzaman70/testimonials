@@ -67,6 +67,28 @@ composite foreign keys SHALL be present; either one alone would leave a cross-sp
 - **WHEN** a mismatched cross-space reference is written with the integrity column set to disagree with a parent
 - **THEN** the write SHALL be rejected by the foreign key constraint and SHALL NOT be merely flagged by application-level validation
 
+### Requirement: Historical answers are protected from field deletion
+
+The system SHALL NOT remove a field definition that has collected an answer. The database SHALL
+refuse the deletion of an answered field definition, so that a historical answer cannot be
+destroyed as a side effect of removing the field it was collected for. The answers of an answered
+field SHALL therefore only be removed by removing the testimonial that holds them.
+
+#### Scenario: An answered field definition cannot be permanently deleted
+
+- **WHEN** a field definition that has collected at least one answer is permanently deleted
+- **THEN** the write SHALL be rejected and the field definition and its answers SHALL remain intact
+
+#### Scenario: Removing a testimonial removes its answers
+
+- **WHEN** a testimonial that holds answers is permanently deleted
+- **THEN** its answer rows SHALL be removed and its field definitions SHALL remain
+
+#### Scenario: Removing a field definition removes only the preferences that describe it
+
+- **WHEN** a field definition is permanently deleted
+- **THEN** the embed field visibility rows that describe it SHALL be removed and the respondent's answers SHALL be unaffected
+
 ### Requirement: Space reference is server-derived
 
 The system SHALL derive an answer's space reference from its testimonial when the answer is

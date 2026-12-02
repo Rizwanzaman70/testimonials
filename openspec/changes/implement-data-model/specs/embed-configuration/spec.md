@@ -11,14 +11,14 @@ that decide which respondent fields a published widget may render.
 
 The system SHALL store each embed configuration against its parent space, with an immutable
 randomly generated globally unique public identifier, an owner-facing name, a layout, a colour
-mode, a background colour, an animation toggle, a spacing preset, a card style preset and a bag of
-non-field display toggles. A space SHALL be allowed to hold multiple independently configured
-embeds.
+mode, a background colour, an animation toggle, a spacing preset, a card style preset, a bounded
+item limit and a bag of non-field display toggles. A space SHALL be allowed to hold multiple
+independently configured embeds.
 
 #### Scenario: Embed is stored against its space
 
 - **WHEN** an embed configuration is created
-- **THEN** it SHALL reference its parent space and persist its name, layout, colour mode, background colour, animation toggle, spacing preset, card style and display toggles
+- **THEN** it SHALL reference its parent space and persist its name, layout, colour mode, background colour, animation toggle, spacing preset, card style, item limit and display toggles
 
 #### Scenario: Public identifier is unique
 
@@ -34,6 +34,48 @@ embeds.
 
 - **WHEN** two embeds are created against the same space
 - **THEN** both SHALL be accepted
+
+### Requirement: Immutable embed public identifier
+
+The system SHALL generate an embed's public identifier on the server when the embed is created and
+SHALL NOT change it afterwards. The identifier SHALL NOT be writable through ordinary mass
+assignment, and it SHALL NOT be changeable by assigning to the attribute and saving.
+
+#### Scenario: A supplied public identifier is discarded
+
+- **WHEN** an embed is created or updated with a public identifier supplied in the payload
+- **THEN** the supplied value SHALL be discarded and the generated identifier SHALL be retained
+
+#### Scenario: A directly assigned public identifier is restored on save
+
+- **WHEN** a public identifier is assigned to an embed's attribute and the embed is saved
+- **THEN** the stored public identifier SHALL be the one generated when the embed was created
+
+#### Scenario: Renaming the embed preserves the public identifier
+
+- **WHEN** an embed's name is edited
+- **THEN** its public identifier SHALL be unchanged
+
+### Requirement: Public identifier collision handling
+
+The system SHALL generate a fresh identifier when a supplied one would collide with an existing
+identifier.
+
+#### Scenario: A colliding identifier is replaced
+
+- **WHEN** a generated identifier would collide with an identifier already in use
+- **THEN** the system SHALL generate and persist a different identifier
+
+### Requirement: Public identifier enforcement boundary
+
+The system SHALL recognise that mass-assignment guards and model events do not protect against raw
+database updates, and SHALL document that boundary explicitly rather than claim a guarantee the
+application layer cannot make.
+
+#### Scenario: The enforcement boundary is documented
+
+- **WHEN** the immutability of the public identifier is documented
+- **THEN** the documentation SHALL state that the guarantee covers application-level writes and does NOT extend to raw database statements
 
 ### Requirement: Controlled embed vocabularies
 
@@ -71,6 +113,55 @@ or unknown keys in it.
 
 - **WHEN** an embed's display toggle bag is read
 - **THEN** it SHALL carry a rating-display toggle independent of field visibility
+
+### Requirement: Embed item limit
+
+The system SHALL store, per embed, the maximum number of items the embed renders. The limit SHALL
+default to the centrally configured default and SHALL be constrained to the centrally configured
+minimum and maximum. The constraint SHALL be enforced by the database as well as by application
+validation, so that a value outside the permitted range is refused even by a write that bypasses
+the application layer.
+
+#### Scenario: Item limit defaults to the configured default
+
+- **WHEN** an embed is created without specifying an item limit
+- **THEN** its item limit SHALL be the centrally configured default
+
+#### Scenario: Item limit below the minimum is rejected
+
+- **WHEN** an embed is stored with an item limit below the configured minimum
+- **THEN** the write SHALL be rejected
+
+#### Scenario: Item limit above the maximum is rejected
+
+- **WHEN** an embed is stored with an item limit above the configured maximum
+- **THEN** the write SHALL be rejected
+
+#### Scenario: Item limit range is enforced by the database
+
+- **WHEN** an item limit outside the permitted range is written directly to the database
+- **THEN** the write SHALL be rejected by the database constraint
+
+### Requirement: Background colour is a hex value
+
+The system SHALL accept a background colour only as a six-digit hexadecimal colour in the form
+`#RRGGBB`. The system SHALL provide a reusable validation rule for this, so that every surface
+accepting a background colour applies the same rule, and SHALL reject any other representation.
+
+#### Scenario: A valid hex colour is accepted
+
+- **WHEN** an embed is stored with a background colour of the form `#RRGGBB`
+- **THEN** the write SHALL be accepted
+
+#### Scenario: A malformed hex colour is rejected
+
+- **WHEN** an embed is stored with a background colour that is not a six-digit hexadecimal colour
+- **THEN** the write SHALL be rejected
+
+#### Scenario: The rule is reusable
+
+- **WHEN** the background colour validation rule is read
+- **THEN** it SHALL be a shared rule that other surfaces can apply without re-declaring the pattern
 
 ### Requirement: Server-side configuration only
 

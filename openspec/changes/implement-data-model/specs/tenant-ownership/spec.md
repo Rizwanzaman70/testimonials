@@ -111,6 +111,28 @@ testimonials before the space itself is removed.
 - **WHEN** a field definition is moved to the retired lifecycle state
 - **THEN** its previously collected answers SHALL remain intact and readable by the owner
 
+### Requirement: Delete rules differ by what the child row holds
+
+The delete rules SHALL differ according to what the child row holds. A row holding a respondent's
+historical answers SHALL NOT be removed as a side effect of removing a field definition; the
+database SHALL refuse to remove a field definition that has been answered. A row holding only a
+rendering preference SHALL be removed along with the record it describes.
+
+#### Scenario: Deleting an answered field definition is refused
+
+- **WHEN** a field definition that has collected at least one answer is permanently deleted
+- **THEN** the write SHALL be rejected by the database and the field definition and its answers SHALL remain intact
+
+#### Scenario: Deleting an unanswered field definition is permitted
+
+- **WHEN** a field definition that has collected no answers is permanently deleted
+- **THEN** the field definition SHALL be removed
+
+#### Scenario: Deleting a field definition removes its visibility preferences
+
+- **WHEN** a field definition is permanently deleted
+- **THEN** the embed field visibility rows that describe it SHALL be removed
+
 ### Requirement: Soft deletion does not trigger cascades
 
 The system SHALL represent deletion of a space or testimonial through Laravel's native

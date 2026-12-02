@@ -179,16 +179,16 @@ column on `testimonials` when enabled.
 
 **Field modes:**
 
-| Mode | Meaning |
-|---|---|
-| `off` | Not collected |
+| Mode       | Meaning                    |
+| ---------- | -------------------------- |
+| `off`      | Not collected              |
 | `optional` | Collected but not required |
-| `required` | Collected and mandatory |
+| `required` | Collected and mandatory    |
 
 **Public-display eligibility is a hard guard.** A field whose public-display eligibility is
 disabled can never be rendered on any public surface — the Wall of Love, a widget or a public
 answer list — regardless of any per-embed setting. A per-embed field switch only decides which
-*eligible* fields a given embed shows; it can never override the field-level guard. Newly added
+_eligible_ fields a given embed shows; it can never override the field-level guard. Newly added
 custom fields default to not publicly displayable and must be explicitly opted in.
 
 **Rating** remains a separate Space setting, independent of the field system.
@@ -244,15 +244,15 @@ control.
   and visibility/favourite/Wall of Love states.
 - Support search by name/email/text and basic filters (all, hidden, favourites, Wall of Love).
 - Actions:
-  - **Favourite/unfavourite:** favourited testimonials appear before non-favourites in the space's
-    public display/embed; preserve selected sort order within each group. Favourite status affects
-    ordering only and never overrides visibility requirements.
-  - **Wall of Love toggle:** include/exclude the testimonial from the Wall of Love collection.
-  - **Hide/show:** hidden testimonials are excluded from all public pages and embeds but remain in the
-    owner's inbox.
-  - **Edit:** owner can edit testimonial text and displayed submitter details; retain an updated
-    timestamp and do not alter the original consent record.
-  - **Delete / Restore:** see §5.10.
+    - **Favourite/unfavourite:** favourited testimonials appear before non-favourites in the space's
+      public display/embed; preserve selected sort order within each group. Favourite status affects
+      ordering only and never overrides visibility requirements.
+    - **Wall of Love toggle:** include/exclude the testimonial from the Wall of Love collection.
+    - **Hide/show:** hidden testimonials are excluded from all public pages and embeds but remain in the
+      owner's inbox.
+    - **Edit:** owner can edit testimonial text and displayed submitter details; retain an updated
+      timestamp and do not alter the original consent record.
+    - **Delete / Restore:** see §5.10.
 - All actions must be available from the inbox.
 - Add pagination or incremental loading for larger inboxes.
 
@@ -272,21 +272,21 @@ control.
 - Dedicated embed management page for each space, supporting multiple independently configured embeds.
 - Layout options: masonry and carousel.
 - Customisation controls:
-  - Light/dark mode.
-  - Background colour.
-  - Animation on/off (respect reduced-motion preferences).
-  - Basic spacing and card style presets.
-  - Optional display of rating (a separate toggle, independent of field visibility).
-  - Per-field display controls for predefined and custom respondent fields.
+    - Light/dark mode.
+    - Background colour.
+    - Animation on/off (respect reduced-motion preferences).
+    - Basic spacing and card style presets.
+    - Optional display of rating (a separate toggle, independent of field visibility).
+    - Per-field display controls for predefined and custom respondent fields.
 - **Always-shown content.** The respondent's **name** and the **testimonial text** are always
   displayed. They are not configurable and cannot be hidden by any embed setting.
 - **Never-shown content.** The respondent's **email address** is never displayed in an embed, under
   any configuration.
 - **Configurable content.** Company, profile photo, website, social profile URLs and custom field
   answers are controlled by two conditions working together:
-  1. The field must be publicly displayable (`is_public_displayable = true`) — a hard guard.
-  2. The field must be enabled for this embed via `embed_field_visibility` — a per-embed switch.
-  A field satisfying only one of the two is not rendered.
+    1. The field must be publicly displayable (`is_public_displayable = true`) — a hard guard.
+    2. The field must be enabled for this embed via `embed_field_visibility` — a per-embed switch.
+       A field satisfying only one of the two is not rendered.
 - Show a live preview that updates as settings change, using the same rendering components as the
   published widget.
 - Generate copyable embed code using a JavaScript loader and iframe-based rendering. The iframe loads
@@ -300,14 +300,14 @@ control.
 ### 5.9 Consent and Disclosure
 
 - Use a single combined, optional, unchecked-by-default consent checkbox conveying:
-  > "I give permission for this testimonial to be displayed publicly and shared on social media."
+    > "I give permission for this testimonial to be displayed publicly and shared on social media."
 - A customer may submit a testimonial without granting this permission. The form must clearly
   distinguish operational form submission from optional public-display permission.
 - A testimonial without valid public consent must never appear in public widgets, the Wall of Love
   or other public listings, but must remain accessible in the owner's private inbox.
 - Store consent evidence as:
-  - `consented_at`: nullable timestamp; null indicates consent was not granted.
-  - `consent_text_version`: identifies the exact wording presented at submission time.
+    - `consented_at`: nullable timestamp; null indicates consent was not granted.
+    - `consent_text_version`: identifies the exact wording presented at submission time.
 - The stored version must correspond to the wording actually shown to the submitter, including when a
   deployment occurs between rendering the form and submitting it.
 - **The version must be bound server-side, not trusted from the client.** The disclosure version is
@@ -344,12 +344,12 @@ control.
   testimonial's image stops being served immediately.
 - Spaces use **recoverable soft deletion** with slug release and eventual permanent purge. When a
   space is soft-deleted:
-  - Public collection, Wall of Love and widgets become unavailable.
-  - The space no longer counts toward the subscription limit.
-  - Existing testimonial and embed relationships are preserved during the recovery period.
-  - The original slug is released using a collision-safe deletion strategy, and the original slug is
-    preserved separately for potential restoration.
-  - An immutable `public_id` is never reused for a different Space.
+    - Public collection, Wall of Love and widgets become unavailable.
+    - The space no longer counts toward the subscription limit.
+    - Existing testimonial and embed relationships are preserved during the recovery period.
+    - The original slug is released using a collision-safe deletion strategy, and the original slug is
+      preserved separately for potential restoration.
+    - An immutable `public_id` is never reused for a different Space.
 - Use a configurable **30-day recovery period** as the default. This is our proposed default, not a
   confirmed instructor choice.
 - Restoration must require owner authorisation, enforce current subscription quotas, resolve slug
@@ -361,13 +361,13 @@ control.
   rather than creating an over-quota state, and parent Space eligibility is re-checked so nothing
   is restored into an archived or deleted Space.
 - **Permanent purge happens in two situations, and they are treated differently.**
-  - **Scheduled purge** after the configured retention period requires **no further manual
-    confirmation**. The retention period was communicated in advance and is the owner's standing
-    consent; the scheduled command runs unattended.
-  - **Explicit immediate permanent deletion**, requested by the owner before the window expires,
-    **requires confirmation**. A dialog states exactly what will be removed and how many records and
-    assets are affected. This shortens a recovery period the owner was told would be available, so it
-    must be a deliberate act.
+    - **Scheduled purge** after the configured retention period requires **no further manual
+      confirmation**. The retention period was communicated in advance and is the owner's standing
+      consent; the scheduled command runs unattended.
+    - **Explicit immediate permanent deletion**, requested by the owner before the window expires,
+      **requires confirmation**. A dialog states exactly what will be removed and how many records and
+      assets are affected. This shortens a recovery period the owner was told would be available, so it
+      must be a deliberate act.
 - In both cases the purge runs through the centralised deletion service: the relational delete
   commits first, then asset cleanup proceeds from a **durable cleanup task** — a persisted queue
   entry, not an in-memory list — so it survives a database commit, a process crash, a worker restart
@@ -384,11 +384,11 @@ control.
 
 Implement these initial plans:
 
-| Feature | Free | Pro |
-|---|---|---|
-| Price | 0 | $9.99 per month* |
-| Spaces | 3 | 25 |
-| Testimonials per space | 100 | 1,000 |
+| Feature                | Free | Pro              |
+| ---------------------- | ---- | ---------------- |
+| Price                  | 0    | $9.99 per month* |
+| Spaces                 | 3    | 25               |
+| Testimonials per space | 100  | 1,000            |
 
 - **\* Pricing assumption to confirm.** The instructor's screenshot shows $9.99/month. The exact
   dollar currency is not confirmed by the screenshots; USD is used as a provisional development
@@ -422,15 +422,15 @@ Implement these initial plans:
    testimonials. Soft-deleted testimonials do not count and release capacity.
 4. Only non-deleted spaces count toward the space limit. Archived but non-deleted spaces still count.
 5. A testimonial is publicly visible only when **all** of the following hold:
-   - Consent was granted (`consented_at IS NOT NULL`).
-   - Consent has not been withdrawn (`consent_withdrawn_at IS NULL`).
-   - The testimonial is marked for Wall of Love (`is_wall_of_love = true`).
-   - The testimonial is not hidden (`is_hidden = false`).
-   - The testimonial is not deleted (`deleted_at IS NULL`).
-   - The parent space is eligible for public display (active, not deleted).
-   This is the single canonical predicate. It is implemented once as a shared query scope that
-   enforces **both** the testimonial conditions and the parent Space condition, so no public
-   surface can omit either.
+    - Consent was granted (`consented_at IS NOT NULL`).
+    - Consent has not been withdrawn (`consent_withdrawn_at IS NULL`).
+    - The testimonial is marked for Wall of Love (`is_wall_of_love = true`).
+    - The testimonial is not hidden (`is_hidden = false`).
+    - The testimonial is not deleted (`deleted_at IS NULL`).
+    - The parent space is eligible for public display (active, not deleted).
+      This is the single canonical predicate. It is implemented once as a shared query scope that
+      enforces **both** the testimonial conditions and the parent Space condition, so no public
+      surface can omit either.
 6. Consent to public display is a separate flag and does not automatically publish a testimonial.
    Granting consent is necessary but not sufficient — Wall of Love selection is also required.
 7. Only the owner can access private submitter email addresses and management functions.
@@ -502,8 +502,8 @@ purge after the retention window removes the record and associated uploaded asse
 ## 9. Technical and Security Requirements
 
 If the repository already has an established stack, inspect it first and follow its conventions
-rather than replacing it without reason. **This repository is Laravel 13 + Eloquent + Inertia React
-+ Tailwind CSS + shadcn/ui + Laravel Cashier + Laravel Fortify on MySQL 8.4 LTS.** The PostgreSQL and
+rather than replacing it without reason. **This repository is Laravel 13 + Eloquent + Inertia React +
+Tailwind CSS + shadcn/ui + Laravel Cashier + Laravel Fortify on MySQL 8.4 LTS.** The PostgreSQL and
 Prisma suggestion in earlier drafts is superseded; the repository's own instruction to follow the
 established stack takes precedence.
 
@@ -529,9 +529,9 @@ after the owning testimonial becomes deleted, hidden, non-consenting or consent-
   only a relative path.
 - Serve public images through an **application-controlled image endpoint** that re-checks
   eligibility on **every request**:
-  - the testimonial satisfies the §6 rule 5 public visibility predicate;
-  - the answering field is publicly displayable and visible for the requesting surface;
-  - the parent Space is active and not deleted.
+    - the testimonial satisfies the §6 rule 5 public visibility predicate;
+    - the answering field is publicly displayable and visible for the requesting surface;
+    - the parent Space is active and not deleted.
 - Return 404 when any check fails, so the endpoint does not confirm that a hidden or deleted
   testimonial exists.
 - Authorised owners retain access to their own testimonial images — including hidden,
@@ -687,4 +687,4 @@ Use these defaults unless the product owner changes them:
 
 ---
 
-*End of PRD v2.0.*
+_End of PRD v2.0._

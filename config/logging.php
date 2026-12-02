@@ -131,6 +131,28 @@ return [
             'handler' => NullHandler::class,
         ],
 
+        /*
+        |----------------------------------------------------------------------
+        | Stripe Operational Channel
+        |----------------------------------------------------------------------
+        |
+        | A dedicated operational stream for Stripe activity. It is separate
+        | from the application log and from the durable `webhook_events`
+        | ledger, which remains the source of truth for event processing.
+        | Only the event identifier, type, attempt and outcome are written
+        | here — never customer email addresses, payment credentials or
+        | signing secrets.
+        |
+        */
+
+        'stripe' => [
+            'driver' => env('STRIPE_LOG_DRIVER', 'daily'),
+            'path' => env('STRIPE_LOG_PATH', storage_path('logs/stripe.log')),
+            'level' => env('STRIPE_LOG_LEVEL', 'info'),
+            'days' => (int) env('STRIPE_LOG_RETENTION_DAYS', 30),
+            'replace_placeholders' => true,
+        ],
+
         'emergency' => [
             'path' => storage_path('logs/laravel.log'),
         ],

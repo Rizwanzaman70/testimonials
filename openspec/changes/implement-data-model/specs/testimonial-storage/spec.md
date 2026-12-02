@@ -35,6 +35,21 @@ parent space enables rating collection.
 - **WHEN** a testimonial is stored with a rating outside the range 1 to 5
 - **THEN** the write SHALL be rejected
 
+#### Scenario: Rating range is constrained by the database
+
+- **WHEN** a rating of 0, 6 or 200 is written directly to the database
+- **THEN** the write SHALL be rejected by the database constraint
+
+#### Scenario: A null rating is accepted
+
+- **WHEN** a rating of null is written directly to the database
+- **THEN** the write SHALL be accepted
+
+#### Scenario: The boundary ratings are accepted
+
+- **WHEN** a rating of 1 or 5 is written directly to the database
+- **THEN** the write SHALL be accepted
+
 ### Requirement: Original email is preserved
 
 The system SHALL store the respondent's email address in an original column that preserves the
@@ -153,6 +168,48 @@ with all three flags unset.
 - **WHEN** a testimonial is hidden
 - **THEN** it SHALL be excluded from all public surfaces while remaining in the owner's inbox
 
+### Requirement: Publication requires consent at write time
+
+The system SHALL prevent an ordinary application operation from _newly_ selecting a testimonial
+for the Wall of Love unless consent was granted and has not been withdrawn. An explicitly
+authorised operation SHALL be able to select a testimonial on the owner's behalf.
+
+#### Scenario: Selection without consent is refused
+
+- **WHEN** a testimonial without a consent timestamp is selected for the Wall of Love
+- **THEN** the selection SHALL NOT be applied
+
+#### Scenario: Selection with withdrawn consent is refused
+
+- **WHEN** a testimonial whose consent has been withdrawn is selected for the Wall of Love
+- **THEN** the selection SHALL NOT be applied
+
+#### Scenario: Selection with granted consent is applied
+
+- **WHEN** a testimonial with granted, unwithdrawn consent is selected for the Wall of Love
+- **THEN** the selection SHALL be applied
+
+### Requirement: The publication guard does not block legitimate operations
+
+This guard SHALL NOT prevent a legitimate withdrawal, a legitimate hiding, or a legitimate deletion
+of a testimonial that was already selected, and it SHALL NOT prevent the consent evidence from
+being set at the same time as the selection it depends on.
+
+#### Scenario: Withdrawal is not blocked
+
+- **WHEN** a testimonial's consent is withdrawn
+- **THEN** the withdrawal SHALL be recorded and the testimonial SHALL leave public surfaces
+
+#### Scenario: Hiding and deletion are not blocked
+
+- **WHEN** a selected testimonial is hidden or marked as deleted
+- **THEN** the change SHALL be applied
+
+#### Scenario: An already selected testimonial keeps its selection
+
+- **WHEN** a selected testimonial is edited without changing its selection
+- **THEN** its selection SHALL be preserved and the write SHALL NOT be rejected
+
 ### Requirement: Canonical public visibility predicate
 
 The system SHALL expose a single shared mechanism that returns only publicly visible
@@ -211,6 +268,11 @@ when trashed rows are requested.
 
 - **WHEN** the shared mechanism is applied without any additional space filter
 - **THEN** testimonials belonging to archived or deleted spaces SHALL still be excluded
+
+#### Scenario: The read-time guarantee is independently protective
+
+- **WHEN** a testimonial that violates the predicate is inserted directly into the database, bypassing the application layer
+- **THEN** the shared mechanism SHALL NOT return it
 
 ### Requirement: Owner protection of provenance columns
 
@@ -307,6 +369,41 @@ deadline, within the parent space's current quota, and into an eligible parent s
 
 - **WHEN** a space is restored
 - **THEN** testimonials that had already been individually deleted SHALL NOT be restored
+
+#### Scenario: Restoration clears only the deletion marker
+
+- **WHEN** a soft-deleted testimonial is restored
+- **THEN** the system SHALL clear the deletion marker and SHALL NOT reset the consent, moderation or visibility attributes
+
+#### Scenario: Restoring a non-consented testimonial does not publish it
+
+- **WHEN** a soft-deleted testimonial without a consent timestamp is restored
+- **THEN** it SHALL NOT become publicly visible
+
+#### Scenario: Restoring a withdrawn-consent testimonial does not publish it
+
+- **WHEN** a soft-deleted testimonial whose consent has been withdrawn is restored
+- **THEN** it SHALL NOT become publicly visible
+
+#### Scenario: Restoring a hidden testimonial does not publish it
+
+- **WHEN** a soft-deleted testimonial that was hidden is restored
+- **THEN** it SHALL NOT become publicly visible
+
+#### Scenario: Restoration republishes only a fully eligible testimonial
+
+- **WHEN** a soft-deleted testimonial is restored that satisfies every condition of the public visibility predicate
+- **THEN** it SHALL become publicly visible again
+
+#### Scenario: A deleted parent space still blocks visibility after restoration
+
+- **WHEN** a testimonial is restored into a space that is marked as deleted
+- **THEN** the shared visibility mechanism SHALL NOT return it
+
+#### Scenario: An archived parent space still blocks visibility after restoration
+
+- **WHEN** a testimonial is restored into a space that is archived
+- **THEN** the shared visibility mechanism SHALL NOT return it
 
 ### Requirement: Testimonial lookup performance
 

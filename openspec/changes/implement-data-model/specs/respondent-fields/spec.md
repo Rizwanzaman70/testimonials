@@ -208,6 +208,51 @@ and the maximum number of predefined fields, and SHALL enforce them on write.
 - **WHEN** the field limits are read
 - **THEN** they SHALL come from application configuration rather than hard-coded constants
 
+### Requirement: Reserved field keys
+
+The system SHALL NOT allow a field definition to claim a key that the application already uses or
+reserves for the six predefined fields, for the mandatory core, or for a core testimonial column.
+
+#### Scenario: A predefined field key is rejected for a custom field
+
+- **WHEN** an owner attempts to create a field with a key that belongs to one of the six predefined fields
+- **THEN** the write SHALL be rejected as a validation failure
+
+#### Scenario: A core column name is rejected
+
+- **WHEN** an owner attempts to create a field with a key that names a core testimonial column
+- **THEN** the write SHALL be rejected as a validation failure
+
+#### Scenario: A reserved key is rejected regardless of case
+
+- **WHEN** an owner attempts to create a field with a reserved key in a different letter case
+- **THEN** the write SHALL be rejected as a validation failure
+
+#### Scenario: An ordinary key is accepted
+
+- **WHEN** an owner attempts to create a field with a key that is not reserved
+- **THEN** the write SHALL be accepted
+
+### Requirement: Reserved field keys come from one configuration source
+
+The reserved keys SHALL be held in a single configuration source, and the validation rule that
+enforces them SHALL read that source rather than carrying its own copy of the list.
+
+#### Scenario: The rule reads a single configuration source
+
+- **WHEN** the reserved field key rule is inspected
+- **THEN** it SHALL read the reserved keys from application configuration rather than carrying its own list
+
+### Requirement: Custom field identifiers are server-generated
+
+The system SHALL preserve server-generated identifiers for custom fields, so that a reserved key can
+never be reached by supplying one.
+
+#### Scenario: A supplied custom key is replaced by a generated one
+
+- **WHEN** a custom field is created with a key supplied in the payload
+- **THEN** the stored key SHALL be the server-generated identifier and SHALL NOT be the supplied value
+
 ### Requirement: Field key uniqueness
 
 The system SHALL enforce that a field's stable key is unique within its space, so that two

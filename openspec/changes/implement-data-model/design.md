@@ -51,7 +51,7 @@ Constraints that shape the approach:
   queue are specified in the data model but implemented by later changes; this change only creates
   the columns and tables they will use.
 - **Deferred by design, and named here so the distinction is not lost.** The following are
-  explicitly *not* implemented by this change and must not be pulled into it: the authorised
+  explicitly _not_ implemented by this change and must not be pulled into it: the authorised
   space/testimonial restoration service and its quota check; the controlled deletion and
   asset-cleanup service; the consent-withdrawal endpoint; the public form submission path; the
   embed rendering path; Stripe Checkout; and Stripe webhook processing. What this change provides
@@ -136,31 +136,63 @@ logical change across two deploys.
 
 **Decision.**
 
-| Relationship | Rule | Reason |
-|---|---|---|
-| `spaces.user_id` → `users` | CASCADE | Account deletion removes owned spaces |
-| `space_fields.space_id` → `spaces` | CASCADE | Field definitions die with their space |
-| `embeds.space_id` → `spaces` | CASCADE | Embeds die with their space |
-| `embed_field_visibility (embed_id, space_id)` → `embeds (id, space_id)` | CASCADE | Visibility rows die with the embed, and the row cannot reference another space's embed |
-| `embed_field_visibility (space_field_id, space_id)` → `space_fields (id, space_id)` | CASCADE | Visibility rows die with the field, and the row cannot reference another space's field |
-| `embed_field_visibility.space_id` → `spaces` | CASCADE | Belt-and-braces for the integrity column |
-| `testimonials.space_id` → `spaces` | RESTRICT | A space cannot be removed while testimonials remain; the deletion service removes them first |
-| `testimonial_values (testimonial_id, space_id)` → `testimonials (id, space_id)` | CASCADE | Answers die with the testimonial, and the row cannot reference another space's testimonial |
-| `testimonial_values (space_field_id, space_id)` → `space_fields (id, space_id)` | CASCADE | Answers die with the field — but a retired field is a state change, so the cascade does not fire — and the row cannot reference another space's field |
-| `testimonial_values.space_id` → `spaces` | CASCADE | Integrity column |
-| `subscriptions.plan_id` → `plans` | SET NULL | A removed plan must not delete a live subscription; a null plan grants no entitlement |
-| `plan_stripe_prices.plan_id` → `plans` | RESTRICT | Price history must never be cascade-destroyed |
+| Relationship                                                                        | Rule     | Reason                                                                                          |
+| ----------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------- |
+| `spaces.user_id` → `users`                                                          | CASCADE  | Account deletion removes owned spaces                                                           |
+| `space_fields.space_id` → `spaces`                                                  | CASCADE  | Field definitions die with their space                                                          |
+| `embeds.space_id` → `spaces`                                                        | CASCADE  | Embeds die with their space                                                                     |
+| `embed_field_visibility (embed_id, space_id)` → `embeds (id, space_id)`             | CASCADE  | Visibility rows die with the embed, and the row cannot reference another space's embed          |
+| `embed_field_visibility (space_field_id, space_id)` → `space_fields (id, space_id)` | CASCADE  | Visibility rows die with the field, and the row cannot reference another space's field          |
+| `embed_field_visibility.space_id` → `spaces`                                        | CASCADE  | Belt-and-braces for the integrity column                                                        |
+| `testimonials.space_id` → `spaces`                                                  | RESTRICT | A space cannot be removed while testimonials remain; the deletion service removes them first    |
+| `testimonial_values (testimonial_id, space_id)` → `testimonials (id, space_id)`     | CASCADE  | Answers die with the testimonial, and the row cannot reference another space's testimonial      |
+| `testimonial_values (space_field_id, space_id)` → `space_fields (id, space_id)`     | RESTRICT | An answered field cannot be permanently deleted; the row cannot reference another space's field |
+| `testimonial_values.space_id` → `spaces`                                            | CASCADE  | Integrity column                                                                                |
+| `subscriptions.plan_id` → `plans`                                                   | SET NULL | A removed plan must not delete a live subscription; a null plan grants no entitlement           |
+| `plan_stripe_prices.plan_id` → `plans`                                              | RESTRICT | Price history must never be cascade-destroyed                                                   |
 
 **Rationale.** `testimonials.space_id` is RESTRICT precisely because the permanent purge has to
 remove a space's testimonials before removing the space — the deletion service owns that ordering,
-and the database should refuse to let the order be got wrong. `space_fields → testimonial_values`
-is CASCADE, but because retirement sets `lifecycle = 'retired'` rather than deleting the row, the
-cascade does not fire and historical answers survive.
+and the database should refuse to let the order be got wrong.
+
+`space_fields → testimonial_values` is RESTRICT for a related but distinct reason. An answered
+field carries the respondent's historical answers, and the answers are the evidence. A CASCADE
+rule would make a single stray `DELETE` on `space_fields` silently destroy the answer history of
+every testimonial that field ever collected. RESTRICT refuses the deletion instead, so the
+historical answers can only be destroyed by removing the testimonial that holds them — which is
+the ordering the permanent purge already needs to follow.
+
+**The two rules are deliberately different, and the difference is about retention rather than
+symmetry.** `embed_field_visibility` holds rendering preferences — "show this field in this
+embed" — and no respondent data at all. Its key to `space_fields` is therefore CASCADE: once the
+embed is gone, or the field definition is permanently removed, the preference is meaningless and
+nothing is lost by removing it. `testimonial_values` holds the respondent's actual answers, so its
+key is RESTRICT. The two rules differ because the retention requirements differ.
+
+**Retirement still preserves answers.** Retirement sets `lifecycle = 'retired'` rather than
+deleting the row, so no `ON DELETE` rule fires and the answers survive. The RESTRICT rule only
+constrains a _permanent_ deletion of the field row.
+
+**Corrected dependency ordering for the deferred permanent purge.** The purge is a two-phase
+operation and the database now enforces the relational phase's ordering:
+
+1. Delete the space's **testimonials** first. This cascades to `testimonial_values`, removing
+   the answers along with the testimonials that hold them.
+2. Delete the space. This cascades to `space_fields` and `embeds`, and therefore to
+   `embed_field_visibility`.
+
+Step 2 alone would fail with a constraint violation, because the `testimonial_values` rows still
+reference the `space_fields` rows. This is the intended failure mode: the deletion service owns
+the ordering, and the database refuses to let the order be got wrong.
+
+**Alternative considered — CASCADE on `testimonial_values.space_field_id`.** Rejected: a single
+stray deletion of a field definition would silently destroy the historical answers of every
+testimonial that field collected, with no constraint violation and no audit trail.
 
 **Soft deletion does not change these rules.** `SoftDeletes` (D4) deletes rows by setting
 `deleted_at`, so none of the cascades above fire on a soft delete; the child rows remain exactly
 as they were, which is what the recovery contract requires. The rules above describe what happens
-on a *permanent* deletion, which today only the controlled deletion and asset-cleanup service
+on a _permanent_ deletion, which today only the controlled deletion and asset-cleanup service
 will perform. That service is not implemented in this change.
 
 **Both composite foreign keys are required.** `embed_field_visibility` carries two composite
@@ -195,7 +227,7 @@ product: `withTrashed()` and `onlyTrashed()` are the framework's own answers to 
 requirement, so there is no need to trade a safe default for an explicit-but-easily-forgotten
 filter.
 
-**What the trait does *not* do — the important caveat.** The trait's global scope applies to the
+**What the trait does _not_ do — the important caveat.** The trait's global scope applies to the
 model that uses it. It does **not** cascade: soft-deleting a space does not soft-delete its
 testimonials, field definitions or embeds, and soft-deleting a testimonial does not soft-delete its
 variable answers. Those child rows remain visible to their own queries. Any code that needs to
@@ -243,7 +275,6 @@ data model requires that a soft-deleted space's testimonials and embeds be prese
 recovery, and that a restored space not automatically resurrect testimonials that were
 individually deleted. Cascading would destroy that distinction.
 
-
 ### D5 — The visibility predicate and the ownership scope are shared model concerns
 
 **Decision.** Two traits under `app/Models/Concerns/`:
@@ -267,13 +298,12 @@ condition is inside the scope and a caller cannot forget it. The trait is applie
 "not deleted" condition is belt-and-braces against a caller who has called `withTrashed()`. That
 is deliberate: `scopePubliclyVisible()` must hold even when the caller has explicitly asked for
 trashed rows, because a public surface must never render a deleted testimonial. The scope's
-parent-space condition is *not* belt-and-braces — as D4a records, `whereHas('space', …)` is the
+parent-space condition is _not_ belt-and-braces — as D4a records, `whereHas('space', …)` is the
 only thing excluding a soft-deleted space's testimonials, and the scope MUST include it.
 
 **Alternative considered — a service class returning a builder.** Rejected: the trait keeps the
 rule attached to the model it constrains, and makes it composable in the chain without a static
 entry point.
-
 
 ### D6 — Controlled vocabularies are PHP enums, not string constants
 
@@ -502,8 +532,163 @@ index lookups on every public request.
 **Alternative considered — `uuid`.** Rejected: a UUID is 36 characters and is not lexicographically
 sortable by time, so index locality on insert would be worse.
 
+### D16 — The public identifier is immutable at the application layer, and the schema guarantees uniqueness
+
+**Decision.** `spaces.public_id` and `embeds.public_id` are generated by the server on creation and
+are never writable afterwards. Two mechanisms enforce this, and they defend against different
+things:
+
+1. The identifier is **not mass-assignable**. A `create()` or `update()` call that passes the
+   identifier in its payload has it silently discarded, so no request can choose it.
+2. The identifier is **restored on every save**. Assigning to the attribute directly and then
+   calling `save()` would otherwise persist the new value, because Eloquent's dirty-checking has
+   no notion of "immutable". The `saving` hook puts the original value back, so the write is a
+   no-op rather than a silent rewrite.
+
+Both are provided by the `HasImmutablePublicId` concern, applied to `Space` and `Embed`.
+
+**Rationale.** The identifier is the public route parameter for the Wall of Love page and for the
+widget. If it could change, a published URL would silently start resolving to a different space,
+and the old link would break for every person who had it.
+
+**The enforcement boundary, stated honestly.** These are application-layer guarantees. They hold
+for every write that goes through Eloquent — mass assignment, direct attribute assignment,
+`fill()`, `forceFill()`, and the models' own methods. They do **not** hold for a raw database
+update: a `DB::table(...)->update(...)`, a `DB::statement(...)`, a migration, or a console command
+using the query builder would all be able to rewrite the identifier. Nothing in the schema prevents
+that, because a `char(26)` column cannot carry a "never changes" constraint.
+
+That boundary is documented rather than hidden. The guarantee the schema _does_ provide is
+uniqueness: the column carries a unique index, so a raw update still cannot produce a duplicate
+identifier, and the generator retries on the (vanishingly unlikely) collision.
+
+**Collision handling.** The generator checks whether the candidate identifier is already taken and
+retries, up to five times, before failing loudly. A ULID carries 80 bits of randomness, so a
+collision is extraordinarily unlikely; it is handled rather than assumed away.
+
+**Alternative considered — a database trigger.** Rejected: it would enforce the rule against raw
+writes too, but it introduces a second, invisible source of truth for the identifier's value, and
+it makes the trigger part of every deploy and rollback. The application-layer guarantee plus the
+schema's uniqueness constraint is the simpler and more honest combination.
+
+### D17 — Range constraints that the database enforces are declared explicitly
+
+**Decision.** Two range constraints are enforced by the database rather than by application
+validation alone:
+
+- `testimonials`: `CHECK (rating IS NULL OR rating BETWEEN 1 AND 5)`
+- `embeds`: `CHECK (item_limit BETWEEN 1 AND 50)`
+
+**Rationale.** A write path that forgets the range check would otherwise be able to store a rating
+of two hundred or an embed limit of zero. Putting the constraint in the schema means the guarantee
+holds for every write, including one that bypasses the application's validation entirely.
+
+The schema builder of this framework version has no `check()` helper, so each constraint is
+declared with an explicit `ALTER TABLE ... ADD CONSTRAINT ... CHECK` statement immediately after
+the table is created.
+
+**A null rating is permitted.** The rating is optional unless the parent space enables it, so the
+constraint allows null.
+
+### D18 — The embed's item limit and background colour are centrally configured
+
+**Decision.** `embeds.item_limit` defaults to `12` and is bounded by `1` and `50`. The default and
+the bounds are read from `config('testimonials.embeds.item_limit')`, and the database enforces the
+bounds.
+
+The embed's background colour is validated by a reusable `HexColor` rule that accepts only the
+`#RRGGBB` form — a leading hash and exactly six hexadecimal digits.
+
+**Rationale.** The limit bounds how much a single embed can render, which keeps a public widget
+from becoming an unbounded query on a space with thousands of testimonials. The default and the
+bounds are configuration so that they can be changed without a code change, while the database
+constraint keeps the stored value usable whatever the configuration says.
+
+The colour rule is strict on purpose. The stored value is written into a `style` attribute by the
+embed renderer, so a named CSS colour, a three-digit shorthand, an alpha-channel notation or an
+`rgb()` function is all refused rather than sanitised. The value that reaches the database is
+therefore always safe to interpolate into a style attribute.
+
+### D19 — Reserved slugs and reserved field keys live in one configuration source each
+
+**Decision.** Two configuration lists are the single source of truth for the values that may not be
+claimed:
+
+- `config('testimonials.reserved_slugs')` — `s`, `api`, `admin`, `login`, `register`, `dashboard`,
+  `billing`, `embed`, `assets`, `up`, plus the application's own route namespaces `w` and
+  `widget`.
+- `config('testimonials.reserved_field_keys')` — the six predefined respondent field keys, the
+  mandatory testimonial core column names, and the testimonial record's internal and moderation
+  column names.
+
+Each list is enforced by exactly one reusable validation rule, `ReservedSlug` and
+`ReservedFieldKey` respectively, and neither rule keeps its own copy of the list.
+
+**Rationale.** A reserved slug that lives in two places is a reserved slug that one of the two
+places will eventually forget. The application already serves `/up` (Laravel's health route),
+`/dashboard`, `/login`, `/register` and `/settings`, and it reserves `/s` for the public
+collection page, `/w` for the Wall of Love page and `/widget` for the embed.
+
+A field key that collided with a core column name would make the answer row ambiguous: an answer
+looked up by field key would be indistinguishable from the typed core column of the same name. A
+field key that collided with a predefined key would make the two indistinguishable in the
+published response.
+
+**Custom field identifiers remain server-generated.** A custom field's key is generated on
+creation and never changes; a supplied key for a custom field is discarded. The reserved-key rule
+defends the boundary, and the server-generated key is what makes the collision unreachable in the
+first place.
+
+### D20 — The public identifier's write-time protection is complemented by a write-time consent guard
+
+**Decision.** An ordinary application operation SHALL NOT newly select a testimonial for the Wall
+of Love unless consent was granted and has not been withdrawn. The guard is enforced by the
+`Testimonial` model's `saving` hook, and it applies only when the Wall of Love flag is being
+_raised_.
+
+The guard does not prevent the operations that take a testimonial _away_ from the public surfaces:
+withdrawing consent, hiding it, deselecting it, and deleting it all remain possible. A testimonial
+that was already selected before its consent was withdrawn keeps its selection; the guard is about
+not _newly_ making a public claim the respondent never authorised.
+
+**Rationale.** The canonical read-time scope already refuses to render a testimonial without
+consent. The write-time guard closes the other half of the problem: it stops the row from
+_claiming_ to be published when it is not, so that an inconsistent record cannot be created in the
+first place by an ordinary write path.
+
+**The read-time scope remains independently protective.** The two mechanisms are not alternatives.
+The scope is the guarantee; the guard is the belt to its braces. A row written straight to the
+database — bypassing the model entirely — is still excluded from the public results, and there is
+a test that proves it.
+
+**Alternative considered — a database CHECK constraint.** Rejected: the constraint would have to
+express "the Wall of Love flag may only be true when consent was granted and not withdrawn", which
+is a conditional on two other columns that the withdrawal operation is itself allowed to change.
+Enforcing it in the model keeps the withdrawal operation legal.
+
 ## Risks / Trade-offs
 
+- **[The public identifier's immutability is an application-layer guarantee, and a raw database
+  update can still rewrite it]** → This boundary is stated in D16 rather than hidden. The
+  mass-assignment guard and the save-time restore hold for every write that goes through Eloquent.
+  They do not hold for a raw `DB::table(...)->update(...)`, a `DB::statement(...)`, a migration, or
+  a console command using the query builder. The schema's contribution is the unique index, which
+  still prevents a duplicate identifier from being produced by such a write. Mitigated by tests
+  that assert the application-layer behaviour and a test that proves the unique index still rejects
+  a duplicate written directly to the database.
+- **[A `RESTRICT` foreign key on `testimonial_values.space_field_id` makes a field deletion fail
+  while answers remain]** → This is intentional and is documented in D3. The database refuses to
+  remove an answered field, so the historical answers cannot be destroyed by a stray deletion. The
+  permanent purge removes the testimonials first, which cascades to the answers, and only then
+  removes the space, which cascades to the field definitions. If the deletion service is not
+  implemented, the failure mode is a clear constraint violation rather than silent data loss.
+- **[The test suite's destructive refresh runs as `root` against the same MySQL server as the
+  development database]** → The pre-flight guard (`TestDatabaseGuard`) checks the effective
+  connection, driver and database name _before_ `migrate:fresh` runs, and fails closed rather than
+  afterwards. The isolation therefore rests on the database name, not on server-level account
+  separation. Creating a dedicated MySQL account restricted to the `testimonials_test` schema would
+  add a second layer, but it means granting MySQL privileges and was therefore not done without
+  approval; it is recorded here as an operational recommendation.
 - **[Composite foreign keys cannot be added to an existing table in MySQL without a full table
   rebuild]** → The constraint only ever appears at table-creation time in this change, so the
   rebuild cost is paid once, on empty new tables. Adding it later to a populated table would be
@@ -602,3 +787,229 @@ not re-open them:
 - The 30-day recovery window is a configurable default, not a confirmed instructor choice.
 - Consent withdrawal is modelled but the endpoint is implemented by a later change.
 - The public image endpoint's route shape is a proposal; the schema it depends on is settled.
+
+## Appendix A — `docs/data-model.md` §17 acceptance-test audit
+
+`docs/data-model.md` §17 lists the planned acceptance tests for the whole product. This change is
+the schema-and-model layer only, so each planned test is either **implemented here** (and covered
+by a passing Pest test in this change) or **explicitly deferred** to the capability that owns the
+behaviour. Nothing in §17 is silently dropped.
+
+### §17.1 Plan enforcement and entitlement — deferred
+
+Every test here asserts a _runtime outcome_ of the entitlement gate (subscription state resolved,
+space count compared against a limit, a request refused with a message). The schema, the plan
+catalogue, the quota columns and the `Subscription` → `plan` linkage this change provides are the
+inputs to that gate, but the gate itself is HTTP behaviour.
+
+**Deferred to:** the entitlement and submission capability. **Provided here:** `plans`,
+`plan_stripe_prices`, the `Subscription` linkage and period columns, the seeder, and the
+`plan_stripe_prices` constraints that make historical Price identifiers resolvable.
+
+### §17.2 Ownership isolation — partially implemented here
+
+**Implemented here** (passing tests in `tests/Feature/OwnershipScopeTest.php`,
+`tests/Feature/DatabaseIntegrityTest.php`, `tests/Feature/TestimonialValueTest.php`,
+`tests/Feature/EmbedTest.php`):
+
+- A record belonging to account B is invisible to a query scoped to account A.
+- An answer whose field belongs to another space is rejected by the composite foreign key.
+- An answer whose testimonial belongs to another space is rejected by the composite foreign key.
+- An answer whose integrity `space_id` disagrees with either parent is rejected.
+- A duplicate answer for the same testimonial and field is rejected by the unique constraint.
+- A client-supplied `space_id` on an answer is ignored in favour of the server-derived value.
+- A visibility row whose field belongs to another space is rejected by the composite foreign key.
+- A visibility row whose embed belongs to another space is rejected by the composite foreign key.
+- A visibility row whose integrity `space_id` disagrees with either parent is rejected.
+- Retiring a field preserves its existing answers.
+
+**Deferred to:** the controller and analytics capabilities — the HTTP 404/403 responses, the
+per-space analytics isolation and the unauthorised-space-filter rejection are request-handling
+behaviour that has no representation at the model layer.
+
+### §17.3 Public submission — deferred
+
+Every test asserts form submission behaviour: validation, honeypots, submission tokens, quota
+messages, the consent checkbox, and the archived/soft-deleted space rejections at the request
+boundary.
+
+**Deferred to:** the public form submission capability. **Provided here:** the `testimonials`
+columns the submission writes (typed core, original and normalised email, rating, consent
+evidence, withdrawal timestamp, the three moderation flags), the `consent_text_version`
+column and the disclosure-version map in `config/testimonials.php` that the token will carry.
+
+### §17.4 Fields — partially implemented here
+
+**Implemented here** (passing tests in `tests/Feature/SpaceFieldTest.php`,
+`tests/Feature/FactoryTest.php`):
+
+- A custom field created is stored with `is_predefined = false` and a generated stable
+  `field_key`.
+- A custom field label renamed leaves `field_key` untouched and its answers still linked.
+- A predefined field set exposes the six fixed keys with their fixed types and default modes.
+- A duplicate `(space_id, field_key)` pair is rejected; the same key in another space is accepted.
+- A custom field defaults to not publicly displayable.
+
+**Deferred to:** the field-management capability — the interactive reorder, the mode transitions
+(`off` → `active` → `retired`), the field-type change policy (rejected and permitted
+transitions), the replacement strategy for destructive type changes, and the configurable limit
+enforcement at the request boundary. The `mode` and `lifecycle` columns, the
+`is_public_displayable` guard column and the configured limits in `config/testimonials.php` are
+provided here for those checks to call.
+
+### §17.5 Moderation and inbox — partially implemented here
+
+**Implemented here** (passing tests in `tests/Feature/TestimonialTest.php`,
+`tests/Feature/PublicVisibilityScopeTest.php`):
+
+- Wall of Love, hidden and favourite flags flip and are stored.
+- Editing the text updates `updated_at` and leaves `created_at` unchanged.
+- Editing the submitter email recomputes `email_normalized` while the original representation is
+  preserved.
+- Attempts to edit `consented_at`, `consent_text_version`, `consent_withdrawn_at`, `created_at` and
+  `space_id` are rejected; the original evidence is preserved.
+- The authorised withdrawal operation can set `consent_withdrawn_at` while ordinary mass
+  assignment cannot.
+- A soft-deleted testimonial is excluded from the owner's space count while its answers remain
+  stored.
+- A public surface on an archived space and on a soft-deleted space is excluded by
+  `scopePubliclyVisible()` with no additional space filter applied.
+- `scopePubliclyVisible()` still excludes deleted rows when the query explicitly requests
+  soft-deleted rows.
+
+**Deferred to:** the moderation and inbox capability — the inbox lists, the favourite-first
+sorting, the per-surface rendering rules (Wall of Love page, widget), the image-serving endpoint
+and the restore-on-request flow. The moderation columns, the public visibility scope and the
+consent-protection rules are provided here for those surfaces to call.
+
+### §17.6 Analytics — deferred
+
+Every test asserts a query shape, a granularity choice, a timezone boundary or a response body.
+
+**Deferred to:** the analytics capability. **Provided here:** the `created_at` index and the
+composite predicate indexes on `testimonials`, the `timezone` column on `users`, and the analytics
+presets and thresholds in `config/testimonials.php`.
+
+### §17.7 Embeds and widgets — partially implemented here
+
+**Implemented here** (passing tests in `tests/Feature/EmbedTest.php`,
+`tests/Feature/DatabaseIntegrityTest.php`):
+
+- An embed carries a unique 26-character public identifier.
+- The layout, colour mode, animation toggle, spacing, card presets and display options are stored
+  and cast.
+- A per-field visibility row defaults to not visible, and a missing row is treated as not visible.
+- A visibility row cannot cross spaces — proven by the database constraint alone, in all four
+  mismatch directions.
+
+**Deferred to:** the embed rendering capability — the widget response, the allowlist, the
+`display_options` toggles, the always-shown and never-shown content rules, the configuration
+validation and the live preview. The schema, the enums, the JSON display options and the
+visibility rows are provided here.
+
+### §17.8 Billing and webhooks — partially implemented here
+
+**Implemented here** (passing tests in `tests/Feature/WebhookEventTest.php`,
+`tests/Feature/PlanTest.php`):
+
+- The Stripe event identifier is unique.
+- The ledger holds no foreign key to any product table.
+- Customer email addresses, phone numbers and billing addresses are absent from the stored
+  payload after redaction.
+- A failed event retains its payload past the configured retention window.
+- The processing status is stored and cast, with arrival and processing timestamps and an attempt
+  counter.
+- Plan seeding is idempotent, preserves historical price mappings, does not overwrite a
+  production Price mapping, does not reprice an existing plan and does not repoint an active
+  Stripe Price identifier.
+- The dedicated `stripe` log channel resolves.
+- The subscription carries `plan_id`, `current_period_start` and `current_period_end` alongside
+  every pre-existing Cashier column.
+
+**Deferred to:** the Stripe Checkout and webhook-processing capabilities — signature verification,
+the effect application and its idempotency, the per-subscription lock, the out-of-order guard, the
+checkout flow, the retention pruning job and the log-writing of the outcome. The ledger, its
+redactor, its retention configuration, the price catalogue and the log channel are provided here.
+
+### §17.9 Abuse protection — deferred
+
+Every test asserts rate-limit responses and cache-key hashing.
+
+**Deferred to:** the abuse-protection capability. **Provided here:** the rate-limit configuration
+in `config/testimonials.php`. Authentication throttling is unaffected by this change.
+
+### §17.10 Storage, deletion and restoration — partially implemented here
+
+**Implemented here** (passing tests in `tests/Feature/SpaceTest.php`,
+`tests/Feature/DatabaseIntegrityTest.php`, `tests/Feature/TestimonialTest.php`):
+
+- Soft-deleting a space releases its slug and preserves it in `deleted_slug`.
+- A soft-deleted space is excluded from the owner's space count but an archived space is included.
+- Normal queries exclude deleted spaces by default; the authorised recovery path reaches them by
+  opting back in.
+- Soft-deleting a space does not mark its testimonials, fields or embeds as deleted.
+- `testimonials.space_id` prevents orphan rows.
+- `space_fields` cascade on space purge.
+- `embeds` cascade on space purge.
+- `embed_field_visibility` cascade on embed purge.
+- A space cannot be removed while its testimonials remain.
+- Retiring a `space_field` leaves historical answers intact — the `ON DELETE CASCADE` does not
+  fire.
+
+**Deferred to:** the storage, deletion and restoration capability — the asset-cleanup service and
+its durable queue, the upload validation and image processing, the public image endpoint, the
+scheduled purge, the account-deletion cascade, the explicit-confirmation permanent deletion and
+the restoration service with its quota and deadline checks. The `deleted_at` markers, the
+`deleted_slug` column, the cascade rules and the `lifecycle` column are provided here for those
+operations to call.
+
+### §17.11 Themes — partially implemented here
+
+**Implemented here:** the three themes and their token sets exist in `config/testimonials.php` and
+are readable via `config('testimonials.themes')`; the space stores a theme key.
+
+**Deferred to:** the theme and rendering capability — theme resolution and fallback, the contrast
+requirements, the live preview and the page-level application of the space theme.
+
+## Appendix B — Deferred capabilities confirmed absent
+
+Task 12.10 requires that the deferred capabilities remain deferred. The following were checked
+against the working tree and are **not** implemented by this change:
+
+| Deferred capability                           | Confirmed absent by                                                                                                                                                       |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authorised restoration service                | No `app/Services/`, no `app/Jobs/`, no restore command; `restore()` is available on the models but no authorisation or quota check is wrapped around it                   |
+| Controlled deletion and asset-cleanup service | No `app/Services/`, no `app/Jobs/`, no `app/Console/Commands/`; the only commands are the framework defaults in `routes/console.php`                                      |
+| Consent-withdrawal endpoint                   | No route or controller; `withdrawConsent()` is a model operation only, and `routes/web.php` still serves only `/`, `/dashboard` and the settings routes                   |
+| Public form submission path                   | No submission route, controller or request; the `testimonials` schema is present but nothing writes to it from HTTP                                                       |
+| Embed rendering path                          | No embed route, controller or Inertia page; `routes/web.php` and `routes/settings.php` are unchanged from the starter kit                                                 |
+| Stripe Checkout                               | No checkout route or controller; `app/Models/Plan.php`, `PlanStripePrice.php`, `Subscription.php` and `WebhookEvent.php` reference Stripe only as data                    |
+| Stripe webhook processing                     | No webhook route or controller; no `Cashier::webhook()` or equivalent handler is registered                                                                               |
+| Entitlement resolver and subscription state   | No `app/Services/EntitlementService.php` and no `app/Services/PlanResolver.php`; `Subscription` carries the `plan_id` relation but nothing derives an entitlement from it |
+| Transactional quota enforcement               | No quota check wraps a write; the limits are configuration values only                                                                                                    |
+| Space creation service and predefined fields  | No space-creation route or service; the six predefined field definitions are not created automatically by any code path                                                   |
+| Field reactivation service                    | No route or service; a retired field's `lifecycle` is not written back by any code path                                                                                   |
+| Dashboard analytics and distinct respondents  | No analytics controller, service or route; the `email_normalized` column exists but nothing aggregates by it                                                              |
+| Representative MySQL `EXPLAIN` verification   | No `EXPLAIN` assertion in the test suite                                                                                                                                  |
+| Demonstration dataset execution               | `database/seeders/` contains only `PlanSeeder.php` and `DatabaseSeeder.php`; no demonstration seeder exists and none is executed                                          |
+| Lower-privilege dedicated MySQL test account  | The suite still runs under the existing `root` account; `TestDatabaseGuard` provides the pre-flight check but no account separation was introduced                        |
+
+The route table is unchanged apart from the starter kit, `app/Http/Controllers/` contains only the
+pre-existing `Settings` controllers, and `app/Services/`, `app/Jobs/`, `app/Policies/` and
+`app/Console/Commands/` are all empty or absent. Nothing in this change implements application
+behaviour that belongs to a later capability.
+
+### B.1 The deferred capabilities are recorded, not dropped
+
+Task 14 of `tasks.md` lists each deferred capability with the capability that will own it, so that a
+later OpenSpec change does not silently omit it. The list is deliberately exhaustive: a capability
+that appears nowhere in the specification is a capability that will be forgotten. The list is
+recorded as ordinary documentation bullets rather than executable task checkboxes, because none of
+these capabilities is in scope for this change and none is claimed as implemented by it.
+
+### B.2 The demonstration dataset is retained, not executed
+
+The instructor's reference dataset is retained in `docs/data-model.md` §16 as a design reference,
+with the seven audit corrections recorded in §16.1 as the plan of record for the later seeding
+capability. `tasks.md` §15 carries the same corrections as documentation bullets for that later
+change. No seeder was implemented and no dataset was written to any database by this change.

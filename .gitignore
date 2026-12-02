@@ -43,3 +43,14 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+
+# Review archives produced during change review (never committed)
+/implement-data-model-review.zip
+*-review.zip
+
+# Database backups and dumps (never committed)
+/db-backups/
+/database/backups/
+*.sql
+*.sql.gz
+*.dump
