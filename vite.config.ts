@@ -31,6 +31,7 @@ export default defineConfig({
                 '**/.claude/**',
                 '**/.cursor/**',
                 '**/.junie/**',
+                '**/.puku-cli/**',
                 '**/vendor/**',
             ],
         },
@@ -42,6 +43,7 @@ export default defineConfig({
             'public/**',
             'bootstrap/ssr/**',
             'tailwind.config.js',
+            '.puku-cli/**',
             'resources/js/actions/**',
             'resources/js/components/ui/*',
             'resources/js/routes/**',
@@ -61,6 +63,7 @@ export default defineConfig({
         htmlWhitespaceSensitivity: 'css',
         ignorePatterns: [
             '.github/**',
+            '.puku-cli/**',
             'composer.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
