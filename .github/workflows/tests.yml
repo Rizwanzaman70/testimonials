@@ -13,6 +13,41 @@ jobs:
   ci:
     runs-on: ubuntu-latest
 
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          # Disposable CI-only credentials. These exist solely for the lifetime of
+          # the workflow runner and are never used outside of CI.
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: testimonials_test
+          MYSQL_USER: testimonials_ci
+          MYSQL_PASSWORD: ci_testimonials_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -pci_root_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+          --health-start-period=30s
+
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      APP_URL: http://localhost
+      # The `mysql_testing` connection (config/database.php) is the only connection
+      # the test suite may use. These variables point it at the disposable CI
+      # service above and never at a development or production database.
+      DB_CONNECTION: mysql_testing
+      DB_TEST_HOST: '127.0.0.1'
+      DB_TEST_PORT: '3306'
+      DB_TEST_DATABASE: testimonials_test
+      DB_TEST_USERNAME: testimonials_ci
+      DB_TEST_PASSWORD: ci_testimonials_password
+      DB_CHARSET: utf8mb4
+      DB_COLLATION: utf8mb4_unicode_ci
+
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,14 +60,76 @@ jobs:
           php-version: '8.3'
           tools: composer:v2
           coverage: none
+          extensions: mbstring, intl, pdo_mysql, mysqli, bcmath, curl, dom, fileinfo, tokenizer, xml, zip
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
+          cache: npm
 
-      - name: Setup Application
-        run: composer setup
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
 
-      - name: Run CI Checks
-        run: composer ci:check
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Create environment file
+        run: cp .env.example .env
+
+      - name: Generate application key
+        run: php artisan key:generate --force --no-interaction
+
+      - name: Wait for MySQL to be ready
+        run: |
+          for attempt in $(seq 1 30); do
+            if mysql -h 127.0.0.1 -P 3306 -u testimonials_ci -pci_testimonials_password \
+              --database=testimonials_test --execute="SELECT 1;" >/dev/null 2>&1; then
+              echo "MySQL is accepting authenticated connections after ${attempt} attempt(s)."
+              exit 0
+            fi
+            echo "MySQL not ready yet (attempt ${attempt}/30), waiting..."
+            sleep 2
+          done
+          echo "::error::MySQL did not become ready in time."
+          exit 1
+
+      - name: Verify test database connection
+        run: |
+          php artisan tinker --execute='
+            $connection = config("database.default");
+            $database = config("database.connections.{$connection}.database");
+            if ($connection !== "mysql_testing" || $database !== "testimonials_test") {
+                fwrite(STDERR, "::error::Refusing to continue: connection [{$connection}] database [{$database}] is not the disposable test database.\n");
+                exit(1);
+            }
+            $db = \Illuminate\Support\Facades\DB::connection();
+            $db->getPdo();
+            $selected = $db->selectOne("SELECT DATABASE() AS name")->name;
+            if ($selected !== "testimonials_test") {
+                fwrite(STDERR, "::error::Refusing to continue: the server reports the connected database as [{$selected}], expected [testimonials_test].\n");
+                exit(1);
+            }
+            echo "Connected to [{$connection}] database [{$selected}].\n";
+          '
+
+      - name: Migrate test database
+        run: php artisan migrate --force --no-interaction --database=mysql_testing
+
+      - name: Build frontend assets
+        run: npm run build
+
+      - name: Check frontend formatting and linting
+        run: npm run check
+
+      - name: Check TypeScript types
+        run: npm run types:check
+
+      - name: Check PHP formatting
+        run: vendor/bin/pint --parallel --test
+
+      - name: Run PHPStan
+        run: vendor/bin/phpstan analyse --memory-limit=1G
+
+      - name: Run Pest test suite
+        run: php artisan test
