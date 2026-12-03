@@ -54,21 +54,4 @@ class SpaceController extends Controller
             ? to_route('spaces.index', $parameters)
             : to_route('spaces.dashboard', ['space' => $space, ...$parameters]);
     }
-
-    public function embed(Space $space): Response
-    {
-        return $this->section($space, 'Embed');
-    }
-
-    private function section(Space $space, string $section): Response
-    {
-        $this->authorize('view', $space);
-
-        abort_unless($space->status === SpaceStatus::Active, 404);
-
-        return Inertia::render('spaces/section', [
-            'space' => ['id' => $space->id, 'title' => $space->title],
-            'section' => $section,
-        ]);
-    }
 }
