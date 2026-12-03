@@ -7,6 +7,7 @@ use App\Http\Controllers\Space\PublicCollectionController;
 use App\Http\Controllers\Space\SpaceController;
 use App\Http\Controllers\Space\SpaceCreateController;
 use App\Http\Controllers\Space\SpaceEditController;
+use App\Http\Controllers\Space\WallOfLoveController;
 use App\Http\Middleware\HandlePublicCollection;
 use Illuminate\Support\Facades\Route;
 use Inertia\EncryptHistoryMiddleware;
@@ -17,6 +18,11 @@ Route::middleware(HandlePublicCollection::class)->group(function () {
     Route::get('s/{slug}', [PublicCollectionController::class, 'show'])->name('collection.show');
     Route::post('s/{slug}', [PublicCollectionController::class, 'store'])->name('collection.store');
 });
+
+Route::get('w/{publicId}', [WallOfLoveController::class, 'show'])
+    ->middleware('cache.headers:private;no_store')->name('wall.show');
+Route::get('w/{publicId}/image/{value}', [WallOfLoveController::class, 'photo'])
+    ->whereNumber('value')->name('wall.photo');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [SpaceController::class, 'landing'])->name('dashboard');
@@ -32,6 +38,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('spaces.inbox');
     Route::patch('spaces/{space}/inbox/{testimonial}', [InboxController::class, 'update'])->whereNumber('testimonial')->can('update', 'space')->name('spaces.inbox.update');
     Route::get('spaces/{space}/inbox/{testimonial}/photo/{value}', [InboxController::class, 'photo'])->whereNumber(['testimonial', 'value'])->can('view', 'space')->name('spaces.inbox.photo');
+    Route::get('spaces/{space}/wall-of-love', [WallOfLoveController::class, 'index'])
+        ->middleware([EncryptHistoryMiddleware::class, 'cache.headers:private;no_store'])->name('spaces.wall-of-love.index');
+    Route::patch('spaces/{space}/wall-of-love', [WallOfLoveController::class, 'update'])->name('spaces.wall-of-love.update');
     Route::get('spaces/{space}/embed', [SpaceController::class, 'embed'])->name('spaces.embed');
     Route::get('spaces/{space}/edit', [SpaceEditController::class, 'edit'])->name('spaces.edit');
     Route::get('spaces/{space}/collection-settings', [CollectionSettingsController::class, 'edit'])->name('spaces.collection-settings.edit');
