@@ -9,3 +9,5 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('testimonials:purge-expired')->hourly()->withoutOverlapping();
+
+Schedule::command('testimonials:maintain-webhooks')->everyFifteenMinutes()->withoutOverlapping();

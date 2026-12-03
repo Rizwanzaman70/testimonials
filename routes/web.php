@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Billing\BillingController;
+use App\Http\Controllers\Billing\StripeWebhookController;
 use App\Http\Controllers\Space\CollectionSettingsController;
 use App\Http\Controllers\Space\DashboardController;
 use App\Http\Controllers\Space\EmbedController;
@@ -15,6 +17,8 @@ use Illuminate\Support\Facades\Route;
 use Inertia\EncryptHistoryMiddleware;
 
 Route::inertia('/', 'welcome')->name('home');
+
+Route::post('stripe/webhook', StripeWebhookController::class)->name('cashier.webhook');
 
 Route::middleware(HandlePublicCollection::class)->group(function () {
     Route::get('s/{slug}', [PublicCollectionController::class, 'show'])->name('collection.show');
@@ -32,6 +36,9 @@ Route::get('widget/{publicId}/image/{value}', [EmbedController::class, 'photo'])
     ->whereNumber('value')->name('widget.photo');
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('billing', [BillingController::class, 'index'])->middleware([EncryptHistoryMiddleware::class, 'cache.headers:private;no_store'])->name('billing.index');
+    Route::post('billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:6,1')->name('billing.checkout');
+    Route::post('billing/portal', [BillingController::class, 'portal'])->middleware('throttle:6,1')->name('billing.portal');
     Route::get('dashboard', [SpaceController::class, 'landing'])->name('dashboard');
     Route::get('overview', [DashboardController::class, 'overview'])->name('analytics.overview');
 

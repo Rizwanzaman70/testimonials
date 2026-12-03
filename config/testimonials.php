@@ -113,8 +113,8 @@ return [
         'pro' => [
             'name' => 'Pro',
             'slug' => 'pro',
-            'price_amount' => 999,
-            'currency' => 'usd',
+            'price_amount' => (int) env('STRIPE_PRO_PRICE_AMOUNT', 999),
+            'currency' => env('STRIPE_PRO_CURRENCY', 'usd'),
             'billing_interval' => 'month',
             'max_spaces' => 25,
             'max_testimonials_per_space' => 1000,
@@ -214,10 +214,11 @@ return [
     */
 
     'stripe' => [
+        'enabled' => (bool) env('STRIPE_BILLING_ENABLED', false),
         'pro_price_id' => env('STRIPE_PRO_PRICE_ID'),
         'expected' => [
-            'currency' => 'usd',
-            'price_amount' => 999,
+            'currency' => env('STRIPE_PRO_CURRENCY', 'usd'),
+            'price_amount' => (int) env('STRIPE_PRO_PRICE_AMOUNT', 999),
             'billing_interval' => 'month',
         ],
     ],
