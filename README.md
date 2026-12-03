@@ -13,7 +13,7 @@ A multi-tenant testimonial collection and management SaaS developed for the Agen
 - Free/Pro quota enforcement, billing page, sandbox Checkout and Customer Portal integration.
 - Durable private asset cleanup, signed Stripe webhook processing, retries and payload retention.
 
-**Status:** all major feature implementations are merged. The final integration branch adds an account timezone editor and final documentation. The Stripe gateway has passed signed synthetic-event tests and the billing page has been checked in a browser. Real Stripe sandbox Checkout, Customer Portal and external webhook delivery still require authorized test credentials. Production payments are disabled.
+**Status:** all planned feature groups are implemented, including account timezone settings. Final local regression: 529 tests passed, zero failed, 2,034 assertions. Final integration pull request quality checks remain pending. The Stripe integration has passed signed synthetic-event tests and the billing page has been checked in a browser. Real Stripe sandbox Checkout, Customer Portal and external webhook delivery still require authorized test credentials. Production payments are disabled.
 
 ## Technology stack
 
