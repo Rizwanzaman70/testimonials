@@ -57,7 +57,9 @@ class RetentionService
     {
         $this->checkImpact($confirmedImpact, $this->spaceImpact($space));
         $this->enqueue($this->paths(TestimonialValue::query()->where('space_id', $space->id)));
-        $space->forceDelete();
+        if (! $space->forceDelete()) {
+            throw new RuntimeException('Space purge failed.');
+        }
     }
 
     /** @param array<string, int>|null $confirmedImpact */
@@ -65,7 +67,9 @@ class RetentionService
     {
         $this->checkImpact($confirmedImpact, $this->testimonialImpact($testimonial));
         $this->enqueue($this->paths(TestimonialValue::query()->where('testimonial_id', $testimonial->id)));
-        $testimonial->forceDelete();
+        if (! $testimonial->forceDelete()) {
+            throw new RuntimeException('Testimonial purge failed.');
+        }
     }
 
     public function purgeAccount(User $user): void
@@ -143,7 +147,7 @@ class RetentionService
             foreach ($testimonials as $testimonial) {
                 DB::transaction(function () use ($testimonial, $cutoff): void {
                     $space = Space::withTrashed()->lockForUpdate()->find($testimonial->space_id);
-                    if ($space === null || $space->trashed()) {
+                    if ($space === null) {
                         return;
                     }
 
