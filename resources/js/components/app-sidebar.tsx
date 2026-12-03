@@ -4,6 +4,7 @@ import {
     ChevronsUpDown,
     Code2,
     Inbox,
+    Heart,
     LayoutGrid,
     ListChecks,
     Settings2,
@@ -30,6 +31,7 @@ import {
 import { overview } from '@/routes/analytics';
 import { dashboard, edit, embed, inbox, index } from '@/routes/spaces';
 import { edit as editCollectionSettings } from '@/routes/spaces/collection-settings';
+import { index as wallOfLove } from '@/routes/spaces/wall-of-love';
 import type { NavItem } from '@/types';
 import type { SpaceNavigationItem } from '@/types/spaces';
 
@@ -46,6 +48,7 @@ export function AppSidebar() {
         items.push(
             { title: 'Dashboard', href: dashboard(space.id), icon: LayoutGrid },
             { title: 'Inbox', href: inbox(space.id), icon: Inbox },
+            { title: 'Wall of Love', href: wallOfLove(space.id), icon: Heart },
             { title: 'Embed', href: embed(space.id), icon: Code2 },
         );
     }

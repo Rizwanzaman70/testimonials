@@ -22,6 +22,7 @@ use Illuminate\Support\Str;
  * @property bool $is_predefined
  * @property FieldMode $mode
  * @property int $display_order
+ * @property bool $show_on_wall
  * @property bool $is_public_displayable
  * @property FieldLifecycle $lifecycle
  */
@@ -54,6 +55,7 @@ class SpaceField extends Model
             'field_type' => FieldType::class,
             'display_order' => 'integer',
             'is_public_displayable' => 'boolean',
+            'show_on_wall' => 'boolean',
             'lifecycle' => FieldLifecycle::class,
         ];
     }
