@@ -96,9 +96,10 @@ test('permanent Space deletion requires confirmation with current counts and que
 
 test('individual testimonial purge removes historical answers only after explicit confirmation', function () {
     $space = Space::factory()->create();
-    $testimonial = Testimonial::factory()->for($space)->softDeleted()->create();
+    $testimonial = Testimonial::factory()->for($space)->create();
     $field = SpaceField::factory()->for($space)->predefined()->optional()->retired()->create();
     $answer = TestimonialValue::factory()->for($testimonial)->for($field)->create(['value' => 'Old company']);
+    $testimonial->delete();
     $url = route('spaces.inbox.update', [$space, $testimonial]);
     $this->actingAs($space->user)->patch($url, ['operation' => 'purge'])->assertSessionHasErrors('confirmed');
     $this->patch($url, ['operation' => 'purge', 'confirmed' => true, 'impact' => app(RetentionService::class)->testimonialImpact($testimonial)])->assertRedirect();
