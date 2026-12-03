@@ -11,7 +11,7 @@ test('analytics counts account submissions without exposing other owners or dele
     $space = Space::factory()->for($owner)->create();
     $archived = Space::factory()->for($owner)->archived()->create();
     $deleted = Space::factory()->for($owner)->softDeleted()->create();
-    Plan::factory()->create(['slug' => 'free', 'max_spaces' => 3, 'max_testimonials_per_space' => 100]);
+    Plan::factory()->free()->create();
 
     Testimonial::factory()->for($space)->create(['email' => 'same@example.test', 'created_at' => now()->subDay()]);
     Testimonial::factory()->for($archived)->hidden()->create(['email' => 'SAME@example.test', 'created_at' => now()->subDay()]);
