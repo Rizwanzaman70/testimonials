@@ -27,6 +27,7 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '@/components/ui/sidebar';
+import { overview } from '@/routes/analytics';
 import { dashboard, edit, embed, inbox, index } from '@/routes/spaces';
 import { edit as editCollectionSettings } from '@/routes/spaces/collection-settings';
 import type { NavItem } from '@/types';
@@ -37,7 +38,9 @@ export function AppSidebar() {
         .props;
     const { isMobile, state } = useSidebar();
     const selectedSpace = space?.title ?? 'All Spaces';
-    const items: NavItem[] = [];
+    const items: NavItem[] = [
+        { title: 'Account overview', href: overview(), icon: LayoutGrid },
+    ];
 
     if (space && switcherSpaces.some((option) => option.id === space.id)) {
         items.push(

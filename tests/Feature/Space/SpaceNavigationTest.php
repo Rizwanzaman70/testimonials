@@ -86,6 +86,8 @@ test('Space sections require a verified owner and an active Space', function (st
 
         if ($section === 'inbox') {
             $page->component('spaces/inbox')->has('testimonials.data', 0);
+        } elseif ($section === 'dashboard') {
+            $page->component('spaces/dashboard')->where('analytics.total', 0);
         } else {
             $page->component('spaces/section')->where('section', ucfirst($section));
         }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Space\CollectionSettingsController;
+use App\Http\Controllers\Space\DashboardController;
 use App\Http\Controllers\Space\InboxController;
 use App\Http\Controllers\Space\PublicCollectionController;
 use App\Http\Controllers\Space\SpaceController;
@@ -19,11 +20,12 @@ Route::middleware(HandlePublicCollection::class)->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [SpaceController::class, 'landing'])->name('dashboard');
+    Route::get('overview', [DashboardController::class, 'overview'])->name('analytics.overview');
 
     Route::get('spaces', [SpaceController::class, 'index'])->name('spaces.index');
     Route::get('spaces/create', [SpaceCreateController::class, 'create'])->name('spaces.create');
     Route::post('spaces', [SpaceCreateController::class, 'store'])->name('spaces.store');
-    Route::get('spaces/{space}/dashboard', [SpaceController::class, 'dashboard'])->name('spaces.dashboard');
+    Route::get('spaces/{space}/dashboard', [DashboardController::class, 'show'])->name('spaces.dashboard');
     Route::get('spaces/{space}/inbox', [InboxController::class, 'index'])
         ->can('view', 'space')
         ->middleware([EncryptHistoryMiddleware::class, 'cache.headers:private;no_store'])

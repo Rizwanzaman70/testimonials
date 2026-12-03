@@ -1,8 +1,8 @@
-# testimonial-inbox Specification
+﻿# testimonial-inbox Specification
 
 ## Purpose
 
-TBD - created by archiving change implement-testimonial-inbox. Update Purpose after archive.
+Enable space owners to securely browse, moderate, edit, delete and recover testimonial submissions while preserving consent and tenant isolation.
 
 ## Requirements
 

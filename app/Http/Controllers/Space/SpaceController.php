@@ -55,11 +55,6 @@ class SpaceController extends Controller
             : to_route('spaces.dashboard', ['space' => $space, ...$parameters]);
     }
 
-    public function dashboard(Space $space): Response
-    {
-        return $this->section($space, 'Dashboard');
-    }
-
     public function embed(Space $space): Response
     {
         return $this->section($space, 'Embed');
