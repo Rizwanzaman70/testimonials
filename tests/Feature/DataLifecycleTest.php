@@ -10,6 +10,7 @@ use App\Models\SpaceField;
 use App\Models\Testimonial;
 use App\Models\TestimonialValue;
 use App\Services\RetentionService;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -140,7 +141,7 @@ test('failed cleanup persists its retry state without deleting arbitrary files',
 test('storage failures retry after backoff and successfully finish without re-deleting records', function () {
     $path = 'testimonial-avatars/01234567-89ab-4def-8123-456789abcdef.png';
     $task = AssetCleanupTask::query()->create(['path' => $path, 'next_attempt_at' => now()]);
-    $disk = Mockery::mock(\Illuminate\Filesystem\FilesystemAdapter::class);
+    $disk = Mockery::mock(FilesystemAdapter::class);
     Storage::shouldReceive('disk')->with('local')->andReturn($disk);
     $disk->shouldReceive('exists')->with($path)->twice()->andReturn(true);
     $disk->shouldReceive('delete')->with($path)->twice()->andReturn(false, true);

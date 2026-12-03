@@ -14,7 +14,13 @@ import { edit } from '@/routes/spaces';
 import { show } from '@/routes/collection';
 import type { SpaceSummary } from '@/types/spaces';
 
-export default function SpaceCard({ space, actions }: { space: SpaceSummary; actions?: ReactNode }) {
+export default function SpaceCard({
+    space,
+    actions,
+}: {
+    space: SpaceSummary;
+    actions?: ReactNode;
+}) {
     return (
         <Card className="flex flex-col">
             <CardHeader>

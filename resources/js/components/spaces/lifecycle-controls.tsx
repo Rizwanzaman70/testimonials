@@ -40,32 +40,75 @@ export default function LifecycleControls({
         if (messages[operation] && !window.confirm(messages[operation])) return;
         setError('');
         setBusy(true);
-        router.patch(lifecycle.url(id), {
-            operation,
-            ...(operation === 'purge' ? { confirmed: true, impact } : {}),
-        }, {
-            preserveScroll: true,
-            onError: (errors) => setError(String(errors.operation ?? Object.values(errors)[0] ?? 'The operation could not be completed.')),
-            onFinish: () => setBusy(false),
-        });
+        router.patch(
+            lifecycle.url(id),
+            {
+                operation,
+                ...(operation === 'purge' ? { confirmed: true, impact } : {}),
+            },
+            {
+                preserveScroll: true,
+                onError: (errors) =>
+                    setError(
+                        String(
+                            errors.operation ??
+                                Object.values(errors)[0] ??
+                                'The operation could not be completed.',
+                        ),
+                    ),
+                onFinish: () => setBusy(false),
+            },
+        );
     };
 
     return (
         <>
             {state === 'deleted' ? (
                 <>
-                    <Button size="sm" variant="outline" disabled={busy} onClick={() => change('restore')}>Restore</Button>
-                    <Button size="sm" variant="destructive" disabled={busy || !impact} onClick={() => change('purge')}>Delete permanently</Button>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => change('restore')}
+                    >
+                        Restore
+                    </Button>
+                    <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={busy || !impact}
+                        onClick={() => change('purge')}
+                    >
+                        Delete permanently
+                    </Button>
                 </>
             ) : (
                 <>
-                    <Button size="sm" variant="outline" disabled={busy} onClick={() => change(state === 'active' ? 'archive' : 'unarchive')}>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() =>
+                            change(state === 'active' ? 'archive' : 'unarchive')
+                        }
+                    >
                         {state === 'active' ? 'Archive' : 'Unarchive'}
                     </Button>
-                    <Button size="sm" variant="ghost" disabled={busy} onClick={() => change('delete')}>Delete</Button>
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={busy}
+                        onClick={() => change('delete')}
+                    >
+                        Delete
+                    </Button>
                 </>
             )}
-            {error && <p role="alert" className="w-full text-sm text-destructive">{error}</p>}
+            {error && (
+                <p role="alert" className="w-full text-sm text-destructive">
+                    {error}
+                </p>
+            )}
         </>
     );
 }

@@ -51,7 +51,8 @@ class RetentionService
     /**
      * The caller holds the parent lock inside the same transaction. Store the
      * cleanup rows before deleting records, so either both commit or neither.
-     * @param array<string, int>|null $confirmedImpact
+     *
+     * @param  array<string, int>|null  $confirmedImpact
      */
     public function purgeSpace(Space $space, ?array $confirmedImpact = null): void
     {
@@ -90,8 +91,8 @@ class RetentionService
     }
 
     /**
-     * @param array<string, int>|null $confirmed
-     * @param array<string, int> $actual
+     * @param  array<string, int>|null  $confirmed
+     * @param  array<string, int>  $actual
      */
     private function checkImpact(?array $confirmed, array $actual): void
     {
@@ -107,7 +108,7 @@ class RetentionService
     }
 
     /**
-     * @param Builder<TestimonialValue> $query
+     * @param  Builder<TestimonialValue>  $query
      * @return list<string>
      */
     private function paths(Builder $query): array
