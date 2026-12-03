@@ -18,9 +18,11 @@ type PageProps = {
 export default function Profile({
     mustVerifyEmail,
     status,
+    timezones,
 }: {
     mustVerifyEmail: boolean;
     status?: string;
+    timezones: string[];
 }) {
     const { auth } = usePage<PageProps>().props;
 
@@ -34,7 +36,7 @@ export default function Profile({
                 <Heading
                     variant="small"
                     title="Profile"
-                    description="Update your name and email address"
+                    description="Update your name, email address and analytics timezone"
                 />
 
                 <Form
@@ -82,6 +84,33 @@ export default function Profile({
                                 <InputError
                                     className="mt-2"
                                     message={errors.email}
+                                />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="timezone">
+                                    Analytics timezone
+                                </Label>
+                                <select
+                                    id="timezone"
+                                    name="timezone"
+                                    defaultValue={auth.user.timezone ?? 'UTC'}
+                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                    required
+                                >
+                                    {timezones.map((zone) => (
+                                        <option key={zone} value={zone}>
+                                            {zone}
+                                        </option>
+                                    ))}
+                                </select>
+                                <p className="text-sm text-muted-foreground">
+                                    Controls the dates and time ranges in your
+                                    analytics dashboard.
+                                </p>
+                                <InputError
+                                    className="mt-2"
+                                    message={errors.timezone}
                                 />
                             </div>
 

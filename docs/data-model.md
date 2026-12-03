@@ -2856,3 +2856,13 @@ underlying counts for the space-deletion dialog are modelled and specified in §
 ---
 
 _End of data model design v2.0 (reconciled)._
+
+## Implementation update — 2026-12-03
+
+This addendum records the implementation differences from the original reconciled design above. The current migrations and models are authoritative for the physical schema; see [ERD](ERD.md) for the current relationship overview.
+
+- The Wall of Love migration adds `space_fields.show_on_wall` (boolean, default false). It is separate from the global public-display guard and per-embed visibility table.
+- The asset cleanup migration adds independent `asset_cleanup_tasks`: bigint ID, managed relative path, unsigned attempts (default zero), indexed next-attempt timestamp, nullable indexed completion timestamp, nullable last error, and creation/update timestamps. There is no product foreign key. The retention service writes these records in the same transaction as permanent relational deletion, and the scheduled command retries pending tasks with backoff.
+- The implemented private avatar format is a re-encoded PNG in `testimonial-avatars/{uuid}.png` on the local private disk, not the proposed WebP object storage path. Public and owner photo endpoints enforce their respective authorization rules. Production object storage remains unverified.
+- The billing implementation uses the existing Cashier subscription and item tables, plan and historical Price mappings, and independent webhook event ledger. Only the customer and subscription identifiers needed for reconciliation are retained from incoming events. A per-owner database row lock serializes synchronization. Processed payload retention currently uses the configured 30-day default; maintenance runs every 15 minutes.
+- The local Stripe gateway accepts only test-mode keys and events; a successful browser return cannot activate paid access. See [acceptance audit](acceptance-audit.md) for external verification and deployment boundaries.
