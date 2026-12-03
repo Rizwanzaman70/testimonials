@@ -88,14 +88,30 @@ export default function Profile({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="timezone">Analytics timezone</Label>
-                                <select id="timezone" name="timezone" defaultValue={auth.user.timezone ?? 'UTC'} className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm" required>
+                                <Label htmlFor="timezone">
+                                    Analytics timezone
+                                </Label>
+                                <select
+                                    id="timezone"
+                                    name="timezone"
+                                    defaultValue={auth.user.timezone ?? 'UTC'}
+                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                    required
+                                >
                                     {timezones.map((zone) => (
-                                        <option key={zone} value={zone}>{zone}</option>
+                                        <option key={zone} value={zone}>
+                                            {zone}
+                                        </option>
                                     ))}
                                 </select>
-                                <p className="text-sm text-muted-foreground">Controls the dates and time ranges in your analytics dashboard.</p>
-                                <InputError className="mt-2" message={errors.timezone} />
+                                <p className="text-sm text-muted-foreground">
+                                    Controls the dates and time ranges in your
+                                    analytics dashboard.
+                                </p>
+                                <InputError
+                                    className="mt-2"
+                                    message={errors.timezone}
+                                />
                             </div>
 
                             {mustVerifyEmail &&

@@ -61,9 +61,9 @@ Private avatar files are served by authorized application endpoints; no public s
 ## Plans and Stripe sandbox
 
 | Plan | Monthly development price | Spaces | Testimonials per Space |
-| --- | ---: | ---: | ---: |
-| Free | USD 0 | 3 | 100 |
-| Pro | USD 9.99 | 25 | 1,000 |
+| ---- | ------------------------: | -----: | ---------------------: |
+| Free |                     USD 0 |      3 |                    100 |
+| Pro  |                  USD 9.99 |     25 |                  1,000 |
 
 Archived Spaces count toward usage; soft-deleted records do not. Downgrades retain existing data and restrict new writes when applicable limits are reached. USD pricing is provisional, not confirmed for production.
 
@@ -94,15 +94,15 @@ OpenSpec must be installed for the final command; on other platforms use `opensp
 
 ## Agentic engineering workflow
 
-| Tool / technique | Use in this project |
-| --- | --- |
-| PUKU CLI | Primary course development agent; repository analysis and feature implementation |
-| Agent skills | Laravel development and OpenSpec workflows in the project skill configuration |
-| OpenSpec | Proposals, designs, requirement deltas, task checklists and archived feature history |
-| Laravel Boost MCP | Framework context and development guidance |
-| Git worktrees | Parallel homepage and Space Management work on isolated branches |
-| GitHub | Feature branches, review, merge history and subsequent implementation assistance |
-| GitHub Actions and SonarQube Cloud | Automated quality gates, testing and security/duplication feedback |
+| Tool / technique                   | Use in this project                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------------------ |
+| PUKU CLI                           | Primary course development agent; repository analysis and feature implementation     |
+| Agent skills                       | Laravel development and OpenSpec workflows in the project skill configuration        |
+| OpenSpec                           | Proposals, designs, requirement deltas, task checklists and archived feature history |
+| Laravel Boost MCP                  | Framework context and development guidance                                           |
+| Git worktrees                      | Parallel homepage and Space Management work on isolated branches                     |
+| GitHub                             | Feature branches, review, merge history and subsequent implementation assistance     |
+| GitHub Actions and SonarQube Cloud | Automated quality gates, testing and security/duplication feedback                   |
 
 The project uses incremental plan → implement → verify cycles. Local verification and human review precede merges. See [PRD audit](docs/acceptance-audit.md) for evidence and limitations, and [submission checklist](docs/submission-checklist.md) for the demonstration.
 
