@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Space;
 use App\Enums\SpaceStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Space;
+use App\Services\RetentionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,7 +20,7 @@ class SpaceController extends Controller
      * account can reach the page. Archived spaces are counted but not listed —
      * they are reachable only once the space lifecycle capability lands.
      */
-    public function index(Request $request): Response
+    public function index(Request $request, RetentionService $retention): Response
     {
         $owner = $request->user();
 
@@ -39,9 +40,24 @@ class SpaceController extends Controller
             ->where('status', SpaceStatus::Archived)
             ->count();
 
+        $archived = $owner->spaces()->where('status', SpaceStatus::Archived)->orderBy('title')->get();
+        $deleted = $owner->spaces()->onlyTrashed()->where('deleted_at', '>', RetentionService::cutoff())->orderByDesc('deleted_at')->get();
+
         return Inertia::render('spaces/index', [
             'spaces' => $spaces,
             'archivedCount' => $archivedCount,
+            'activeImpacts' => $owner->activeSpaces()->get()->mapWithKeys(fn (Space $space) => [$space->id => $retention->spaceImpact($space)]),
+            'archived' => $archived->map(fn (Space $space): array => [
+                'id' => $space->id, 'title' => $space->title,
+                'impact' => $retention->spaceImpact($space),
+            ]),
+            'deleted' => $deleted->map(fn (Space $space): array => [
+                'id' => $space->id, 'title' => $space->title,
+                'status' => $space->status->value,
+                'deletedAt' => $space->deleted_at?->toISOString(),
+                'impact' => $retention->spaceImpact($space),
+            ]),
+            'recoveryDays' => (int) config('testimonials.retention.recovery_days'),
         ]);
     }
 

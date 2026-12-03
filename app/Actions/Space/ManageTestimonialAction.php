@@ -6,6 +6,7 @@ use App\Enums\SpaceStatus;
 use App\Models\Space;
 use App\Models\Testimonial;
 use App\Services\EntitlementResolver;
+use App\Services\RetentionService;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -13,11 +14,11 @@ use InvalidArgumentException;
 
 class ManageTestimonialAction
 {
-    public function __construct(private EntitlementResolver $entitlements) {}
+    public function __construct(private EntitlementResolver $entitlements, private RetentionService $retention) {}
 
     public static function recoveryCutoff(): CarbonInterface
     {
-        return now()->subDays((int) config('testimonials.retention.recovery_days'));
+        return RetentionService::cutoff();
     }
 
     /** @param array<string, mixed> $data */
@@ -30,7 +31,7 @@ class ManageTestimonialAction
             $operation = $data['operation'];
             $query = $locked->testimonials();
 
-            if ($operation === 'restore') {
+            if (in_array($operation, ['restore', 'purge'], true)) {
                 $query->onlyTrashed();
             } elseif ($operation === 'withdraw') {
                 $query->withTrashed();
@@ -50,6 +51,7 @@ class ManageTestimonialAction
                 'withdraw' => $this->withdraw($testimonial),
                 'delete' => $testimonial->delete(),
                 'restore' => $this->restore($locked, $testimonial),
+                'purge' => $this->retention->purgeTestimonial($testimonial, $data['impact']),
                 default => throw new InvalidArgumentException('Unsupported testimonial operation.'),
             };
         });

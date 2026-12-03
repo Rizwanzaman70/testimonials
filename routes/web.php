@@ -8,6 +8,7 @@ use App\Http\Controllers\Space\PublicCollectionController;
 use App\Http\Controllers\Space\SpaceController;
 use App\Http\Controllers\Space\SpaceCreateController;
 use App\Http\Controllers\Space\SpaceEditController;
+use App\Http\Controllers\Space\SpaceLifecycleController;
 use App\Http\Controllers\Space\WallOfLoveController;
 use App\Http\Middleware\HandlePublicCollection;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +36,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('overview', [DashboardController::class, 'overview'])->name('analytics.overview');
 
     Route::get('spaces', [SpaceController::class, 'index'])->name('spaces.index');
+    Route::patch('spaces/{space}/lifecycle', [SpaceLifecycleController::class, 'update'])->whereNumber('space')->name('spaces.lifecycle');
     Route::get('spaces/create', [SpaceCreateController::class, 'create'])->name('spaces.create');
     Route::post('spaces', [SpaceCreateController::class, 'store'])->name('spaces.store');
     Route::get('spaces/{space}/dashboard', [DashboardController::class, 'show'])->name('spaces.dashboard');
