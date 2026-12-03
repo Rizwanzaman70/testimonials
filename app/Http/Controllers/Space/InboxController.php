@@ -11,6 +11,7 @@ use App\Http\Requests\Space\ManageTestimonialRequest;
 use App\Models\Space;
 use App\Models\Testimonial;
 use App\Models\TestimonialValue;
+use App\Services\RetentionService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -20,7 +21,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InboxController extends Controller
 {
-    public function index(InboxIndexRequest $request, Space $space): Response|RedirectResponse
+    public function index(InboxIndexRequest $request, Space $space, RetentionService $retention): Response|RedirectResponse
     {
         abort_unless($space->status === SpaceStatus::Active, 404);
 
@@ -60,7 +61,7 @@ class InboxController extends Controller
             'space' => ['id' => $space->id, 'title' => $space->title],
             'filter' => $filter,
             'search' => $search,
-            'testimonials' => $testimonials->through(fn (Testimonial $testimonial): array => $this->present($space, $testimonial)),
+            'testimonials' => $testimonials->through(fn (Testimonial $testimonial): array => $this->present($space, $testimonial, $retention)),
         ]);
     }
 
@@ -76,6 +77,7 @@ class InboxController extends Controller
         abort_unless($space->status === SpaceStatus::Active, 404);
 
         $record = $space->testimonials()->withTrashed()->findOrFail($this->recordId($testimonial));
+        abort_if($record->deleted_at?->lte(RetentionService::cutoff()), 404);
         $answer = $record->testimonialValues()->with('spaceField')->findOrFail($this->recordId($value));
         $path = $answer->value;
         abort_unless(
@@ -102,7 +104,7 @@ class InboxController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function present(Space $space, Testimonial $testimonial): array
+    private function present(Space $space, Testimonial $testimonial, RetentionService $retention): array
     {
         return [
             ...$testimonial->only([
@@ -111,6 +113,7 @@ class InboxController extends Controller
             'created_at' => $testimonial->created_at?->toISOString(),
             'updated_at' => $testimonial->updated_at?->toISOString(),
             'deleted_at' => $testimonial->deleted_at?->toISOString(),
+            'purgeImpact' => $testimonial->trashed() ? $retention->testimonialImpact($testimonial) : null,
             'consented_at' => $testimonial->consented_at?->toISOString(),
             'consent_withdrawn_at' => $testimonial->consent_withdrawn_at?->toISOString(),
             'answers' => $testimonial->testimonialValues
