@@ -37,6 +37,10 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        if ($request->routeIs('wall.*', 'widget.*')) {
+            return [];
+        }
+
         if ($request->routeIs('collection.*')) {
             $errors = $request->session()->get('errors');
             $messages = $errors instanceof ViewErrorBag ? $errors->getBag('collection')->getMessages() : [];
