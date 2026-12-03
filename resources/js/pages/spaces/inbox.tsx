@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useId, useState } from 'react';
 import Heading from '@/components/heading';
+import type { DeletionImpact } from '@/components/spaces/lifecycle-controls';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -43,6 +44,7 @@ type Testimonial = {
     created_at: string | null;
     updated_at: string | null;
     deleted_at: string | null;
+    purgeImpact: DeletionImpact | null;
     consented_at: string | null;
     consent_withdrawn_at: string | null;
     answers: {
@@ -196,9 +198,9 @@ function TestimonialCard({
     item: Testimonial;
 }) {
     const [confirmation, setConfirmation] = useState<
-        'delete' | 'withdraw' | null
+        'delete' | 'withdraw' | 'purge' | null
     >(null);
-    const form = useForm<{ operation: string; enabled?: boolean }>({
+    const form = useForm<{ operation: string; enabled?: boolean; confirmed?: boolean; impact?: DeletionImpact }>({
         operation: '',
     });
     const canSelect = Boolean(item.consented_at && !item.consent_withdrawn_at);
@@ -206,7 +208,9 @@ function TestimonialCard({
     function manage(operation: string, enabled?: boolean) {
         form.clearErrors();
         form.transform(() =>
-            enabled === undefined ? { operation } : { operation, enabled },
+            operation === 'purge' && item.purgeImpact
+                ? { operation, confirmed: true, impact: item.purgeImpact }
+                : enabled === undefined ? { operation } : { operation, enabled },
         );
         form.submit(update([spaceId, item.id]), {
             preserveScroll: true,
@@ -302,6 +306,7 @@ function TestimonialCard({
 
             <div className="flex flex-wrap gap-2 border-t pt-4">
                 {item.deleted_at ? (
+                    <>
                     <Button
                         size="sm"
                         variant="outline"
@@ -310,6 +315,10 @@ function TestimonialCard({
                     >
                         Restore
                     </Button>
+                    <Button size="sm" variant="destructive" disabled={form.processing || !item.purgeImpact} onClick={() => setConfirmation('purge')}>
+                        Delete permanently
+                    </Button>
+                    </>
                 ) : (
                     <>
                         <EditTestimonial spaceId={spaceId} item={item} />
@@ -384,12 +393,12 @@ function TestimonialCard({
                         <DialogTitle>
                             {confirmation === 'delete'
                                 ? 'Delete testimonial?'
-                                : 'Withdraw public consent?'}
+                                : confirmation === 'purge' ? 'Permanently delete testimonial?' : 'Withdraw public consent?'}
                         </DialogTitle>
                         <DialogDescription>
                             {confirmation === 'delete'
                                 ? 'This moves the testimonial to Deleted, where you can restore it during the recovery period.'
-                                : 'This removes public permission for this testimonial and keeps the original consent record.'}
+                                : confirmation === 'purge' ? `Permanently remove 1 testimonial, ${item.purgeImpact?.answers ?? 0} answers and ${item.purgeImpact?.assets ?? 0} private assets. This cannot be undone.` : 'This removes public permission for this testimonial and keeps the original consent record.'}
                         </DialogDescription>
                     </DialogHeader>
                     <InputError role="alert" message={form.errors.operation} />
@@ -411,7 +420,7 @@ function TestimonialCard({
                         >
                             {confirmation === 'delete'
                                 ? 'Delete testimonial'
-                                : 'Withdraw consent'}
+                                : confirmation === 'purge' ? 'Delete permanently' : 'Withdraw consent'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
