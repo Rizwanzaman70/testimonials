@@ -1,60 +1,117 @@
 # Testimonials
 
-A testimonial management application developed as part of the Agentic Engineering course using Laravel, React, TypeScript, Tailwind CSS and MySQL.
+A multi-tenant testimonial collection and management SaaS developed for the Agentic Engineering course. Businesses create shareable collection forms, receive customer feedback, moderate submissions and publish selected testimonials on external websites.
 
-## Installation
+## Features
 
-**Requirements:** PHP 8.3+, Composer, Node.js 22+ and MySQL 8.4.
+- Account registration, login, password reset and email verification.
+- Space creation, editing, archiving, recovery and confirmed permanent deletion.
+- Public collection forms with three themes, configurable predefined/custom fields, ratings and optional versioned consent.
+- Private testimonial inbox with search, filters, pagination, favourites, editing, visibility and recovery.
+- Account analytics with date ranges, unique submitters, timezone and plan usage.
+- Public Wall of Love and independent masonry/carousel widgets, live preview and copyable iframe loader.
+- Free/Pro quota enforcement, billing page, sandbox Checkout and Customer Portal integration.
+- Durable private asset cleanup, signed Stripe webhook processing, retries and payload retention.
 
-1. Clone the repository.
-2. Run `composer install` and `npm ci`.
-3. Copy `.env.example` to `.env`.
-4. Create a MySQL database and configure the database credentials in `.env`, using `DB_CONNECTION=mysql`.
-5. Run the following commands:
+**Status:** all major feature implementations are merged. The final integration branch adds an account timezone editor and final documentation. The Stripe gateway has passed signed synthetic-event tests and the billing page has been checked in a browser. Real Stripe sandbox Checkout, Customer Portal and external webhook delivery still require authorized test credentials. Production payments are disabled.
 
-- `php artisan key:generate`
-- `php artisan migrate`
-- `php artisan db:seed --class=PlanSeeder`
-- `npm run build`
-- `composer dev`
+## Technology stack
 
-Access the application at http://localhost:8000. Email verification messages are logged by default.
+Laravel 13, PHP, MySQL 8.4, Inertia 3, React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Laravel Fortify, Cashier, Wayfinder, Pest, Pint, PHPStan/Larastan and OpenSpec.
 
-## Implemented Features
+## Run locally (Windows PowerShell)
 
-- User authentication and email verification.
-- Marketing homepage.
-- Space creation and management.
-- Space Switcher and per-Space navigation.
-- Database architecture, ownership protection and subscription plan limits.
-- Automated testing and CI quality checks.
+Requirements: PHP 8.3+ compatible with the Composer lockfile (including PDO MySQL, GD, cURL and mbstring), Composer, compatible Node.js 22+ and npm, and MySQL 8.4. Use a current supported Node 22 or newer LTS release.
 
-## Incomplete Features
+```powershell
+git clone https://github.com/Rizwanzaman70/testimonials.git
+cd testimonials
+composer install
+npm ci
+Copy-Item .env.example .env
+php artisan key:generate
+```
 
-- Public testimonial collection (currently under development).
-- Testimonial Inbox management.
-- Wall of Love.
-- Embeddable testimonial widgets.
-- Stripe payment integration.
+Only copy the environment file and generate the key on a fresh installation. Do not overwrite an existing environment or rotate an existing application key. The private repository requires granted GitHub access.
 
-## Agentic Engineering Tools
+Create a development MySQL database named `testimonials`, then edit the local ignored `.env`:
 
-| Tool              | Usage                                               |
-| ----------------- | --------------------------------------------------- |
-| PUKU CLI          | Primary AI development agent                        |
-| OpenSpec          | Feature planning, specifications and implementation |
-| Agent Skills      | Laravel development, OpenSpec and code quality      |
-| Laravel Boost MCP | Framework development guidance                      |
-| Git Worktrees     | Parallel homepage and Space Management development  |
-| GitHub Actions    | Automated testing and validation                    |
-| SonarCloud        | Code quality and duplication analysis               |
+```dotenv
+APP_URL=http://localhost:8000
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=testimonials
+DB_USERNAME=your_local_database_user
+DB_PASSWORD=your_local_database_password
+```
 
-## Testing
+```powershell
+php artisan migrate
+php artisan db:seed --class=PlanSeeder
+php artisan wayfinder:generate --with-form
+npm run build
+composer dev
+```
 
-Configure a separate disposable MySQL database named `testimonials_test` using the `DB_TEST_*` environment variables, then run `composer ci:check`.
+Open http://localhost:8000. Keep the terminal running. If the development runner is unavailable, use `php artisan serve --host=127.0.0.1 --port=8000` after building assets. Register an account and use the verification link from your local mail setup. The default development mailer writes messages to the Laravel log; never share verification tokens or log files publicly.
+
+Private avatar files are served by authorized application endpoints; no public storage symlink is required for these files.
+
+## Plans and Stripe sandbox
+
+| Plan | Monthly development price | Spaces | Testimonials per Space |
+| --- | ---: | ---: | ---: |
+| Free | USD 0 | 3 | 100 |
+| Pro | USD 9.99 | 25 | 1,000 |
+
+Archived Spaces count toward usage; soft-deleted records do not. Downgrades retain existing data and restrict new writes when applicable limits are reached. USD pricing is provisional, not confirmed for production.
+
+Checkout is disabled by default. Follow [Stripe sandbox setup](docs/stripe-testing.md) to configure a matching test Price and credentials. Never commit real secrets. Real sandbox transactions are not yet verified; live billing is intentionally unsupported.
+
+## Scheduled maintenance
+
+In local development run `php artisan schedule:work` in a separate terminal; in deployment configure the Laravel scheduler and supervise it.
+
+- Hourly: `testimonials:purge-expired` removes expired recoverable records and retries durable private asset cleanup.
+- Every 15 minutes: `testimonials:maintain-webhooks` retries unresolved Stripe events and prunes old processed payloads.
+
+Check `php artisan schedule:list` to confirm both registrations. Do not run purge commands against valuable data just for demonstration. The default recovery period is 30 days.
+
+## Quality checks
+
+Create a separate disposable MySQL database named exactly `testimonials_test`. Set the `DB_TEST_*` variables in your local environment to credentials for that database. The test database guard rejects an incorrect connection or database before destructive test setup. Never point the tests at development or production data.
+
+```powershell
+php artisan config:clear
+php artisan wayfinder:generate --with-form
+npm run build
+composer ci:check
+openspec.cmd validate --all --strict
+```
+
+OpenSpec must be installed for the final command; on other platforms use `openspec validate --all --strict`. CI runs regression and code quality checks on pull requests. The Stripe tests do not make real payments.
+
+## Agentic engineering workflow
+
+| Tool / technique | Use in this project |
+| --- | --- |
+| PUKU CLI | Primary course development agent; repository analysis and feature implementation |
+| Agent skills | Laravel development and OpenSpec workflows in the project skill configuration |
+| OpenSpec | Proposals, designs, requirement deltas, task checklists and archived feature history |
+| Laravel Boost MCP | Framework context and development guidance |
+| Git worktrees | Parallel homepage and Space Management work on isolated branches |
+| GitHub | Feature branches, review, merge history and subsequent implementation assistance |
+| GitHub Actions and SonarQube Cloud | Automated quality gates, testing and security/duplication feedback |
+
+The project uses incremental plan → implement → verify cycles. Local verification and human review precede merges. See [PRD audit](docs/acceptance-audit.md) for evidence and limitations, and [submission checklist](docs/submission-checklist.md) for the demonstration.
 
 ## Documentation
 
-- `docs/PRD.md` — Product requirements
-- `docs/data-model.md` — Database architecture
-- `openspec/` — Specifications and implementation history
+- [Reconciled PRD](docs/PRD.md) and [instructor alignment](docs/instructor-alignment.md) — design baseline and assumptions.
+- [Data model](docs/data-model.md) and [ERD](docs/ERD.md) — architecture and current schema additions.
+- [Acceptance audit](docs/acceptance-audit.md) — implementation status and remaining verification.
+- [Stripe sandbox guide](docs/stripe-testing.md) — optional external setup.
+- [Submission checklist](docs/submission-checklist.md) — evidence and recording plan.
+- [Agent rules](AGENTS.md) and [course rules](CLAUDE.md) — development constraints.
+- [OpenSpec](openspec/) — active specifications and implementation history.
