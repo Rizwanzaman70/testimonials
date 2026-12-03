@@ -25,9 +25,10 @@ class StripeBillingGateway
         $client = $this->client();
         $priceId = (string) config('testimonials.stripe.pro_price_id');
         $price = $client->prices->retrieve($priceId);
+        $priceData = $price->toArray();
         if (! $price->active || $price->livemode || $price->currency !== $plan->currency
-            || $price->unit_amount !== $plan->price_amount || $price->recurring?->interval !== $plan->billing_interval->value
-            || $price->recurring?->interval_count !== 1) {
+            || $price->unit_amount !== $plan->price_amount || data_get($priceData, 'recurring.interval') !== $plan->billing_interval->value
+            || data_get($priceData, 'recurring.interval_count') !== 1) {
             throw ValidationException::withMessages(['billing' => 'The configured Stripe Price does not match the plan. Contact support.']);
         }
 
@@ -59,7 +60,8 @@ class StripeBillingGateway
             // Reuse an open session instead of creating another subscription.
             foreach ($client->checkout->sessions->all(['customer' => $customer, 'status' => 'open', 'limit' => 100])->autoPagingIterator() as $session) {
                 if ($session->mode === 'subscription') {
-                    if ($session->metadata?->plan === $plan->slug && $session->metadata?->price === $priceId && is_string($session->url)) {
+                    $sessionData = $session->toArray();
+                    if (data_get($sessionData, 'metadata.plan') === $plan->slug && data_get($sessionData, 'metadata.price') === $priceId && is_string($session->url)) {
                         return $this->hostedUrl($session->url, 'checkout.stripe.com');
                     }
 
