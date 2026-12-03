@@ -46,8 +46,10 @@ class SpaceController extends Controller
         return Inertia::render('spaces/index', [
             'spaces' => $spaces,
             'archivedCount' => $archivedCount,
+            'activeImpacts' => $owner->activeSpaces()->get()->mapWithKeys(fn (Space $space) => [$space->id => $retention->spaceImpact($space)]),
             'archived' => $archived->map(fn (Space $space): array => [
                 'id' => $space->id, 'title' => $space->title,
+                'impact' => $retention->spaceImpact($space),
             ]),
             'deleted' => $deleted->map(fn (Space $space): array => [
                 'id' => $space->id, 'title' => $space->title,
