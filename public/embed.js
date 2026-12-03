@@ -15,11 +15,13 @@
             window.removeEventListener('message', resize);
             return;
         }
-        if (event.origin !== url.origin || event.source !== frame.contentWindow) return;
+        if (event.origin !== url.origin || event.source !== frame.contentWindow)
+            return;
         if (event.data?.type !== 'testimonials:resize') return;
         const height = event.data.height;
         if (typeof height === 'number' && Number.isFinite(height)) {
-            frame.style.height = Math.max(100, Math.min(12000, Math.ceil(height))) + 'px';
+            frame.style.height =
+                Math.max(100, Math.min(12000, Math.ceil(height))) + 'px';
         }
     };
     window.addEventListener('message', resize);
