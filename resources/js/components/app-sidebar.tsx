@@ -3,6 +3,7 @@ import {
     Check,
     ChevronsUpDown,
     Code2,
+    CreditCard,
     Inbox,
     Heart,
     LayoutGrid,
@@ -29,6 +30,7 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { overview } from '@/routes/analytics';
+import { index as billing } from '@/routes/billing';
 import { dashboard, edit, embed, inbox, index } from '@/routes/spaces';
 import { edit as editCollectionSettings } from '@/routes/spaces/collection-settings';
 import { index as wallOfLove } from '@/routes/spaces/wall-of-love';
@@ -42,6 +44,7 @@ export function AppSidebar() {
     const selectedSpace = space?.title ?? 'All Spaces';
     const items: NavItem[] = [
         { title: 'Account overview', href: overview(), icon: LayoutGrid },
+        { title: 'Billing', href: billing(), icon: CreditCard },
     ];
 
     if (space && switcherSpaces.some((option) => option.id === space.id)) {
