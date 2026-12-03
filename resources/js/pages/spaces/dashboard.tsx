@@ -45,6 +45,7 @@ export default function Dashboard({ space, analytics }: Props) {
     const [range, setRange] = useState(analytics.range);
     const [start, setStart] = useState(analytics.start);
     const [end, setEnd] = useState(analytics.end);
+    const [error, setError] = useState('');
     const cards = [
         { label: 'Testimonials', value: analytics.total },
         { label: 'Unique submitters', value: analytics.unique },
@@ -66,7 +67,12 @@ export default function Dashboard({ space, analytics }: Props) {
                     router.get(
                         analytics.url,
                         range === 'custom' ? { range, start, end } : { range },
-                        { preserveScroll: true },
+                        {
+                            preserveScroll: true,
+                            onStart: () => setError(''),
+                            onError: (errors) =>
+                                setError(Object.values(errors).map(String).join(' ')),
+                        },
                     );
                 }}
             >
@@ -113,6 +119,7 @@ export default function Dashboard({ space, analytics }: Props) {
                 )}
                 <Button type="submit">Apply</Button>
             </form>
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <p className="text-sm text-muted-foreground">
                 {analytics.start} to {analytics.end} · {analytics.timezone}
             </p>
