@@ -30,13 +30,17 @@ class StripeWebhookController extends Controller
             return response()->json(['message' => 'Invalid webhook.'], 400);
         }
 
-        if ($event->livemode !== false || ! is_string($event->id) || ! is_string($event->type)
-            || preg_match('/\Aevt_[a-zA-Z0-9_]{1,240}\z/', $event->id) !== 1
-            || preg_match('/\A[a-z_][a-z0-9_.]{1,254}\z/', $event->type) !== 1) {
+        $payload = $event->toArray();
+        $id = $payload['id'] ?? null;
+        $type = $payload['type'] ?? null;
+        $object = data_get($payload, 'data.object');
+        if (($payload['livemode'] ?? null) !== false || ! is_string($id) || ! is_string($type) || ! is_array($object)
+            || preg_match('/\Aevt_[a-zA-Z0-9_]{1,240}\z/', $id) !== 1
+            || preg_match('/\A[a-z_][a-z0-9_.]{1,254}\z/', $type) !== 1) {
             return response()->json(['message' => 'Unsupported event.'], 400);
         }
 
-        if (! $processor->receive($event->id, $event->type, $event->data->object->toArray())) {
+        if (! $processor->receive($id, $type, $object)) {
             return response()->json(['message' => 'Event processing will be retried.'], 503);
         }
 
