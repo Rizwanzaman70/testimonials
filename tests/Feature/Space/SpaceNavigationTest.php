@@ -81,8 +81,13 @@ test('Space sections require a verified owner and an active Space', function (st
     $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
     $this->actingAs($space->user)->get(route($sectionRoute, $archived))->assertNotFound();
     $this->get(route($sectionRoute, $deleted))->assertNotFound();
-    $this->get($url)->assertInertia(fn (Assert $page) => $page
-        ->component('spaces/section')
-        ->where('space.id', $space->id)
-        ->where('section', ucfirst($section)));
+    $this->get($url)->assertInertia(function (Assert $page) use ($space, $section): void {
+        $page->where('space.id', $space->id);
+
+        if ($section === 'inbox') {
+            $page->component('spaces/inbox')->has('testimonials.data', 0);
+        } else {
+            $page->component('spaces/section')->where('section', ucfirst($section));
+        }
+    });
 })->with(['dashboard', 'inbox', 'embed']);
