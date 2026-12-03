@@ -20,7 +20,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // The application's signed, idempotent webhook is the only subscription writer.
+        Cashier::ignoreRoutes();
     }
 
     /**
