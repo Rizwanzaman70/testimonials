@@ -5,6 +5,7 @@ import {
     Code2,
     Inbox,
     LayoutGrid,
+    ListChecks,
     Settings2,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
@@ -27,6 +28,7 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { dashboard, edit, embed, inbox, index } from '@/routes/spaces';
+import { edit as editCollectionSettings } from '@/routes/spaces/collection-settings';
 import type { NavItem } from '@/types';
 import type { SpaceNavigationItem } from '@/types/spaces';
 
@@ -46,7 +48,14 @@ export function AppSidebar() {
     }
 
     if (space) {
-        items.push({ title: 'Space', href: edit(space.id), icon: Settings2 });
+        items.push(
+            {
+                title: 'Collection settings',
+                href: editCollectionSettings(space.id),
+                icon: ListChecks,
+            },
+            { title: 'Space', href: edit(space.id), icon: Settings2 },
+        );
     }
 
     return (

@@ -68,6 +68,13 @@ class SpaceField extends Model
         return $this->hasMany(TestimonialValue::class);
     }
 
+    public function isEligibleForPublicDisplay(): bool
+    {
+        return $this->lifecycle === FieldLifecycle::Active
+            && in_array($this->mode, [FieldMode::Optional, FieldMode::Required], true)
+            && $this->is_public_displayable;
+    }
+
     /**
      * The per-embed visibility rows recorded against this field definition.
      *
