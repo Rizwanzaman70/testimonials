@@ -57,6 +57,9 @@ class RetentionService
     {
         $this->checkImpact($confirmedImpact, $this->spaceImpact($space));
         $this->enqueue($this->paths(TestimonialValue::query()->where('space_id', $space->id)));
+        // Explicitly remove dependents before their restricted field definitions.
+        $space->testimonialValues()->delete();
+        $space->embeds()->delete();
         if (! $space->forceDelete()) {
             throw new RuntimeException('Space purge failed.');
         }
