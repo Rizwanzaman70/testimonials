@@ -2,10 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\Space;
 use App\Models\Subscription;
+use App\Policies\SpacePolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Cashier\Cashier;
@@ -27,6 +30,15 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureCashierModels();
+        $this->configurePolicies();
+    }
+
+    /**
+     * Authorise the owner-facing space operations against the owning account.
+     */
+    protected function configurePolicies(): void
+    {
+        Gate::policy(Space::class, SpacePolicy::class);
     }
 
     /**
