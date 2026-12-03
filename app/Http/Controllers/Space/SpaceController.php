@@ -60,11 +60,6 @@ class SpaceController extends Controller
         return $this->section($space, 'Dashboard');
     }
 
-    public function inbox(Space $space): Response
-    {
-        return $this->section($space, 'Inbox');
-    }
-
     public function embed(Space $space): Response
     {
         return $this->section($space, 'Embed');

@@ -1,9 +1,9 @@
 import { Head } from '@inertiajs/react';
 import Heading from '@/components/heading';
-import { dashboard, embed, inbox } from '@/routes/spaces';
+import { dashboard, embed } from '@/routes/spaces';
 import type { SpaceNavigationItem } from '@/types/spaces';
 
-const sectionRoutes = { Dashboard: dashboard, Inbox: inbox, Embed: embed };
+const sectionRoutes = { Dashboard: dashboard, Embed: embed };
 
 type SpaceSectionProps = {
     space: SpaceNavigationItem;

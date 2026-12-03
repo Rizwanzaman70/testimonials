@@ -1,12 +1,14 @@
 <?php
 
 use App\Http\Controllers\Space\CollectionSettingsController;
+use App\Http\Controllers\Space\InboxController;
 use App\Http\Controllers\Space\PublicCollectionController;
 use App\Http\Controllers\Space\SpaceController;
 use App\Http\Controllers\Space\SpaceCreateController;
 use App\Http\Controllers\Space\SpaceEditController;
 use App\Http\Middleware\HandlePublicCollection;
 use Illuminate\Support\Facades\Route;
+use Inertia\EncryptHistoryMiddleware;
 
 Route::inertia('/', 'welcome')->name('home');
 
@@ -22,7 +24,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('spaces/create', [SpaceCreateController::class, 'create'])->name('spaces.create');
     Route::post('spaces', [SpaceCreateController::class, 'store'])->name('spaces.store');
     Route::get('spaces/{space}/dashboard', [SpaceController::class, 'dashboard'])->name('spaces.dashboard');
-    Route::get('spaces/{space}/inbox', [SpaceController::class, 'inbox'])->name('spaces.inbox');
+    Route::get('spaces/{space}/inbox', [InboxController::class, 'index'])
+        ->can('view', 'space')
+        ->middleware([EncryptHistoryMiddleware::class, 'cache.headers:private;no_store'])
+        ->name('spaces.inbox');
+    Route::patch('spaces/{space}/inbox/{testimonial}', [InboxController::class, 'update'])->whereNumber('testimonial')->can('update', 'space')->name('spaces.inbox.update');
+    Route::get('spaces/{space}/inbox/{testimonial}/photo/{value}', [InboxController::class, 'photo'])->whereNumber(['testimonial', 'value'])->can('view', 'space')->name('spaces.inbox.photo');
     Route::get('spaces/{space}/embed', [SpaceController::class, 'embed'])->name('spaces.embed');
     Route::get('spaces/{space}/edit', [SpaceEditController::class, 'edit'])->name('spaces.edit');
     Route::get('spaces/{space}/collection-settings', [CollectionSettingsController::class, 'edit'])->name('spaces.collection-settings.edit');
