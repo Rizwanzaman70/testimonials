@@ -1,0 +1,3 @@
+# Design
+
+Space operations lock the owner and then the Space; testimonial operations lock the Space and then the testimonial. Restore preserves existing moderation, consent and archived state and never restores individually deleted children. Permanent purge confirms current impact counts. Relational removal and cleanup task insertion share a transaction. Scheduled cleanup reads only committed tasks and uses retry backoff, failure reporting and strict managed-path validation. Account deletion also queues private image cleanup. Deployments must run Laravel's scheduler; failed tasks remain visible in the task table and command output. The configured recovery period defaults to 30 days.
