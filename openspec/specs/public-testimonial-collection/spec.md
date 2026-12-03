@@ -76,3 +76,18 @@ The server SHALL enforce configurable per-IP and per-IP-plus-normalised-email su
 - **WHEN** a successfully processed token is replayed within its validity window for the same Space
 - **THEN** the system SHALL return confirmation without creating a duplicate
 - **AND** a correctable validation failure or rolled-back write SHALL allow a retry with the still-valid token
+
+### Requirement: Saved settings drive public collection
+
+The public form SHALL render the saved theme, rating setting and ordered active fields in optional or required mode. The server SHALL validate submissions against saved collection settings. Public-display eligibility SHALL govern publication of answers independently of whether the form collects a field.
+
+#### Scenario: Owner saves configuration
+
+- **WHEN** a guest opens the form after an owner saves configuration
+- **THEN** the form SHALL use the saved theme, show rating only when enabled and show eligible collection inputs in configured order
+- **AND** an active required field with public-display eligibility disabled SHALL still require an answer
+
+#### Scenario: Configuration changes during acceptance
+
+- **WHEN** a relevant settings change makes the configuration used for validation differ from that at acceptance
+- **THEN** the submission SHALL fail with reload feedback and leave no testimonial, answer or uploaded asset

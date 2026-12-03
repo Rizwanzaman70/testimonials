@@ -32,7 +32,7 @@ class PublicCollectionController extends Controller
             'subtitle' => $space->subtitle,
             'prompt' => $space->prompt,
             'slug' => $space->slug,
-            'theme' => config("testimonials.themes.{$space->theme}.tokens", config('testimonials.themes.minimal.tokens')),
+            'theme' => config('testimonials.themes.'.$space->collectionTheme().'.tokens'),
             'ratingEnabled' => $space->rating_enabled,
             'fields' => $space->collectionFields()->get()->map(fn ($field) => [
                 'key' => $field->field_key,

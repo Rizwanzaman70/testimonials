@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 
 /**
  * @property int $id
@@ -89,6 +90,17 @@ class Space extends Model
             ->whereIn('mode', [FieldMode::Optional, FieldMode::Required])
             ->orderBy('display_order')
             ->orderBy('id');
+    }
+
+    public function collectionTheme(): string
+    {
+        if (array_key_exists($this->theme, config('testimonials.themes'))) {
+            return $this->theme;
+        }
+
+        Log::warning('Unknown collection theme.', ['space_id' => $this->id]);
+
+        return 'minimal';
     }
 
     /**

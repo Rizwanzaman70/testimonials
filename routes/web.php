@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Space\CollectionSettingsController;
 use App\Http\Controllers\Space\PublicCollectionController;
 use App\Http\Controllers\Space\SpaceController;
 use App\Http\Controllers\Space\SpaceCreateController;
@@ -24,6 +25,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('spaces/{space}/inbox', [SpaceController::class, 'inbox'])->name('spaces.inbox');
     Route::get('spaces/{space}/embed', [SpaceController::class, 'embed'])->name('spaces.embed');
     Route::get('spaces/{space}/edit', [SpaceEditController::class, 'edit'])->name('spaces.edit');
+    Route::get('spaces/{space}/collection-settings', [CollectionSettingsController::class, 'edit'])->name('spaces.collection-settings.edit');
+    Route::patch('spaces/{space}/collection-settings', [CollectionSettingsController::class, 'update'])->name('spaces.collection-settings.update');
     Route::patch('spaces/{space}', [SpaceEditController::class, 'update'])->name('spaces.update');
 });
 
