@@ -39,15 +39,15 @@ Access the application at http://localhost:8000. Email verification messages are
 
 ## Agentic Engineering Tools
 
-| Tool | Usage |
-|---|---|
-| PUKU CLI | Primary AI development agent |
-| OpenSpec | Feature planning, specifications and implementation |
-| Agent Skills | Laravel development, OpenSpec and code quality |
-| Laravel Boost MCP | Framework development guidance |
-| Git Worktrees | Parallel homepage and Space Management development |
-| GitHub Actions | Automated testing and validation |
-| SonarCloud | Code quality and duplication analysis |
+| Tool              | Usage                                               |
+| ----------------- | --------------------------------------------------- |
+| PUKU CLI          | Primary AI development agent                        |
+| OpenSpec          | Feature planning, specifications and implementation |
+| Agent Skills      | Laravel development, OpenSpec and code quality      |
+| Laravel Boost MCP | Framework development guidance                      |
+| Git Worktrees     | Parallel homepage and Space Management development  |
+| GitHub Actions    | Automated testing and validation                    |
+| SonarCloud        | Code quality and duplication analysis               |
 
 ## Testing
 
