@@ -1,5 +1,10 @@
 export type SpaceStatus = 'active' | 'archived';
 
+export type SpaceNavigationItem = {
+    id: number;
+    title: string;
+};
+
 export type SpaceSummary = {
     id: number;
     title: string;

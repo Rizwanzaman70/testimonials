@@ -41,6 +41,10 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'switcherSpaces' => fn () => $request->user()?->hasVerifiedEmail()
+                ? $request->user()->activeSpaces()->get(['id', 'title'])
+                    ->map(fn ($space) => ['id' => $space->id, 'title' => $space->title])
+                : [],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
