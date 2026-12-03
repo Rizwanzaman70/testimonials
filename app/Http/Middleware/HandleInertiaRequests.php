@@ -37,7 +37,7 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        if ($request->routeIs('wall.*', 'widget.*')) {
+        if ($request->routeIs('wall.*', 'widget.*', 'spaces.widget-preview')) {
             return [];
         }
 
