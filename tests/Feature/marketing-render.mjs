@@ -7,6 +7,13 @@
  * Vite's SSR pipeline and renders it to a string, so the server-side feature
  * test can assert on the markup that actually ships.
  *
+ * The renderer runs on Vite's middleware-mode server, which never binds a
+ * port and never serves HMR. It uses a dedicated configuration —
+ * `vite.marketing-test.config.ts` — because the `laravel-vite-plugin` that
+ * backs Laravel's development server refuses to initialise outside a
+ * development environment, including under `CI=true`. See that file for the
+ * full rationale.
+ *
  * Usage:
  *   node tests/Feature/marketing-render.mjs [--authenticated] [--app-name=Name]
  */
@@ -47,7 +54,7 @@ const projectRoot = path.resolve(
 process.chdir(projectRoot);
 
 const server = await createServer({
-    configFile: path.join(projectRoot, 'vite.config.ts'),
+    configFile: path.join(projectRoot, 'vite.marketing-test.config.ts'),
     root: projectRoot,
     server: { middlewareMode: true },
     appType: 'custom',
