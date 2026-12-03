@@ -6,6 +6,7 @@ use App\Enums\SpaceStatus;
 use App\Models\Space;
 use App\Models\SpaceField;
 use App\Models\User;
+use App\Support\PredefinedFields;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -13,23 +14,6 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class SpaceFactory extends Factory
 {
-    /**
-     * The six predefined field definitions, in their documented default modes.
-     *
-     * The key and the type of a predefined field are fixed; only the label and
-     * the collection mode are the owner's to configure.
-     *
-     * @var list<array{key: string, label: string, type: string, mode: string}>
-     */
-    public const PREDEFINED_FIELDS = [
-        ['key' => 'company', 'label' => 'Company', 'type' => 'short_text', 'mode' => 'off'],
-        ['key' => 'avatar', 'label' => 'Profile photo', 'type' => 'image', 'mode' => 'off'],
-        ['key' => 'website', 'label' => 'Website', 'type' => 'url', 'mode' => 'off'],
-        ['key' => 'linkedin', 'label' => 'LinkedIn', 'type' => 'url', 'mode' => 'off'],
-        ['key' => 'twitter', 'label' => 'X / Twitter', 'type' => 'url', 'mode' => 'off'],
-        ['key' => 'other_social', 'label' => 'Other social profiles', 'type' => 'social_profile', 'mode' => 'off'],
-    ];
-
     /**
      * Define the model's default state.
      *
@@ -90,16 +74,10 @@ class SpaceFactory extends Factory
     public function withPredefinedFields(): static
     {
         return $this->afterCreating(function (Space $space): void {
-            foreach (self::PREDEFINED_FIELDS as $index => $field) {
+            foreach (PredefinedFields::DEFINITIONS as $index => $field) {
                 SpaceField::factory()->create([
                     'space_id' => $space->id,
-                    'field_key' => $field['key'],
-                    'label' => $field['label'],
-                    'field_type' => $field['type'],
-                    'is_predefined' => true,
-                    'mode' => $field['mode'],
-                    'display_order' => $index,
-                    'is_public_displayable' => true,
+                    ...PredefinedFields::attributes($field['key'], $index),
                 ]);
             }
         });

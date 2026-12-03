@@ -40,6 +40,28 @@ pest()->extend(TestCase::class)
 
 /*
 |--------------------------------------------------------------------------
+| Concurrency tests
+|--------------------------------------------------------------------------
+|
+| These tests exercise what happens when two space creations for one account
+| run at the same time, against the disposable test database.
+|
+| They run without `RefreshDatabase`, because that trait wraps the default
+| connection in a transaction. A second connection cannot see the rows another
+| connection wrote inside an uncommitted transaction, so the concurrency these
+| tests are about would never actually happen. The schema is migrated once for
+| the suite and each test cleans up the rows it created.
+|
+| Every connection used here points at the disposable test database, which the
+| test database guard verifies before the suite runs.
+|
+*/
+
+pest()->extend(TestCase::class)
+    ->in('Concurrency');
+
+/*
+|--------------------------------------------------------------------------
 | Expectations
 |--------------------------------------------------------------------------
 |
