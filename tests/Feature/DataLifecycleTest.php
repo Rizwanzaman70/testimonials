@@ -135,3 +135,28 @@ test('failed cleanup persists its retry state without deleting arbitrary files',
     Storage::disk('local')->assertExists('unrelated.txt');
     expect(app(RetentionService::class)->cleanupDue())->toBe(0);
 });
+
+test('storage failures retry after backoff and successfully finish without re-deleting records', function () {
+    $path = 'testimonial-avatars/01234567-89ab-4def-8123-456789abcdef.png';
+    $task = AssetCleanupTask::query()->create(['path' => $path, 'next_attempt_at' => now()]);
+    $disk = Mockery::mock(\Illuminate\Filesystem\FilesystemAdapter::class);
+    Storage::shouldReceive('disk')->with('local')->andReturn($disk);
+    $disk->shouldReceive('exists')->with($path)->twice()->andReturn(true);
+    $disk->shouldReceive('delete')->with($path)->twice()->andReturn(false, true);
+
+    $retention = app(RetentionService::class);
+    expect($retention->cleanupDue())->toBe(1);
+    expect($task->fresh()->completed_at)->toBeNull()
+        ->and($task->fresh()->attempts)->toBe(1);
+    $this->travel(3)->minutes();
+    expect($retention->cleanupDue())->toBe(0);
+    expect($task->fresh()->completed_at)->not->toBeNull();
+});
+
+test('restoring a deleted archived Space retains its archived state', function () {
+    $space = Space::factory()->archived()->softDeleted()->create();
+    $this->actingAs($space->user)->patch(route('spaces.lifecycle', $space), ['operation' => 'restore'])->assertRedirect();
+    expect($space->fresh()->status)->toBe(SpaceStatus::Archived)
+        ->and($space->fresh()->trashed())->toBeFalse();
+    $this->get(route('wall.show', $space->public_id))->assertNotFound();
+});
