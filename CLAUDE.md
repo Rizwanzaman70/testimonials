@@ -260,19 +260,18 @@ Testimonials is a testimonial management application developed for the Agentic E
 ## Project Scope
 
 Implemented:
-- Authentication and email verification
-- Marketing homepage
-- Space management and navigation
-- Public testimonial collection
-- Submission validation, consent and private storage
-- Subscription plan limits
+- Authentication, email verification, homepage and account profile
+- Space management, navigation and public testimonial collection
+- Collection settings, configurable fields, consent and private storage
+- Inbox, analytics, Wall of Love and embeddable widgets
+- Recoverable deletion, restoration and durable scheduled cleanup
+- Plan limits, sandbox Stripe billing and signed webhook synchronization
 
-Future development:
-- Testimonial Inbox management
-- Dashboard analytics
-- Wall of Love
-- Embeddable widgets
-- Stripe payments
+Verification boundaries:
+- Actual Stripe sandbox transactions and external delivery require authorized test credentials; live payments are disabled.
+- Preserve all unresolved verification items in docs/acceptance-audit.md and the active OpenSpec billing change.
+- Run the full guarded MySQL suite for final integration; do not substitute a development database.
+- Do not claim production readiness or external verification from mocked tests.
 
 ## References
 
