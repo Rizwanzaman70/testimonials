@@ -57,9 +57,9 @@ class RetentionService
     {
         $this->checkImpact($confirmedImpact, $this->spaceImpact($space));
         $this->enqueue($this->paths(TestimonialValue::query()->where('space_id', $space->id)));
-        // Explicitly remove dependents before their restricted field definitions.
-        $space->testimonialValues()->delete();
-        $space->embeds()->delete();
+        // Both active and soft-deleted testimonials must be removed first.
+        // Their answers cascade; the Space then cascades fields and embeds.
+        Testimonial::withTrashed()->where('space_id', $space->id)->forceDelete();
         if (! $space->forceDelete()) {
             throw new RuntimeException('Space purge failed.');
         }
