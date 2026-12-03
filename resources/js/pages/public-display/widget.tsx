@@ -65,7 +65,14 @@ export default function Widget({ settings, testimonials }: Props) {
     }, []);
 
     useEffect(() => {
-        if (!root.current || window.parent === window) return;
+        if (!root.current || window.parent === window || !document.referrer)
+            return;
+
+        const parentUrl = new URL(document.referrer);
+        if (parentUrl.protocol !== 'https:' && parentUrl.protocol !== 'http:')
+            return;
+
+        const parentOrigin = parentUrl.origin;
         const element = root.current;
         const notify = () =>
             window.parent.postMessage(
@@ -73,7 +80,7 @@ export default function Widget({ settings, testimonials }: Props) {
                     type: 'testimonials:resize',
                     height: Math.ceil(element.getBoundingClientRect().height),
                 },
-                '*',
+                parentOrigin,
             );
         const observer = new ResizeObserver(notify);
         observer.observe(element);
