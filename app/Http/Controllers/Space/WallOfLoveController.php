@@ -106,6 +106,7 @@ class WallOfLoveController extends Controller
     /** @return list<int> */
     private function fields(Space $space): array
     {
-        return $space->spaceFields()->where('show_on_wall', true)->pluck('id')->all();
+        return array_values($space->spaceFields()->where('show_on_wall', true)->get(['id'])
+            ->map(fn (SpaceField $field): int => $field->id)->all());
     }
 }
