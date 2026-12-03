@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\FieldLifecycle;
+use App\Enums\FieldMode;
 use App\Enums\SpaceStatus;
 use App\Models\Concerns\HasImmutablePublicId;
 use Database\Factories\SpaceFactory;
@@ -75,6 +77,18 @@ class Space extends Model
     public function spaceFields(): HasMany
     {
         return $this->hasMany(SpaceField::class);
+    }
+
+    /**
+     * @return HasMany<SpaceField, $this>
+     */
+    public function collectionFields(): HasMany
+    {
+        return $this->spaceFields()
+            ->where('lifecycle', FieldLifecycle::Active)
+            ->whereIn('mode', [FieldMode::Optional, FieldMode::Required])
+            ->orderBy('display_order')
+            ->orderBy('id');
     }
 
     /**

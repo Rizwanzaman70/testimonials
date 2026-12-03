@@ -8,13 +8,16 @@ import SettingsLayout from '@/layouts/settings/layout';
 
 void createInertiaApp({
     title: (title, page) => {
-        const appName = String(page.props.name);
+        const appName =
+            typeof page.props.name === 'string'
+                ? page.props.name
+                : 'Testimonials';
 
         return title ? `${title} - ${appName}` : appName;
     },
     layout: (name) => {
         switch (true) {
-            case name === 'welcome':
+            case name === 'welcome' || name.startsWith('collection/'):
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;

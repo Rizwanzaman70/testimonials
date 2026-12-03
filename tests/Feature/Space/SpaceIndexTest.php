@@ -128,14 +128,18 @@ it('reports the status of each listed space', function () {
     );
 });
 
-it('reports that the collection page cannot be visited yet', function () {
+it('links active spaces to their collection page after a slug edit', function () {
     $user = User::factory()->create();
-    Space::factory()->for($user)->create(['slug' => 'acme-testimonials']);
+    $space = Space::factory()->for($user)->create(['slug' => 'acme-testimonials']);
+    $space->update(['slug' => 'updated-acme']);
 
     $response = $this->actingAs($user)->get(route('spaces.index'));
 
     $response->assertOk();
     $response->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('spaces.0.can_visit', false)
+        ->where('spaces.0.can_visit', true)
+        ->where('spaces.0.public_url', route('collection.show', 'updated-acme'))
     );
+    $this->get(route('collection.show', 'updated-acme'))->assertOk();
+    $this->get(route('collection.show', 'acme-testimonials'))->assertNotFound();
 });

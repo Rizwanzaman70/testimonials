@@ -3,6 +3,8 @@
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\ViewErrorBag;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -35,6 +37,13 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        if ($request->routeIs('collection.*')) {
+            $errors = $request->session()->get('errors');
+            $messages = $errors instanceof ViewErrorBag ? $errors->getBag('collection')->getMessages() : [];
+
+            return ['errors' => Inertia::always((object) array_map(fn (array $messages) => $messages[0], $messages))];
+        }
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),

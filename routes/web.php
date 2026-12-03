@@ -1,11 +1,18 @@
 <?php
 
+use App\Http\Controllers\Space\PublicCollectionController;
 use App\Http\Controllers\Space\SpaceController;
 use App\Http\Controllers\Space\SpaceCreateController;
 use App\Http\Controllers\Space\SpaceEditController;
+use App\Http\Middleware\HandlePublicCollection;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
+
+Route::middleware(HandlePublicCollection::class)->group(function () {
+    Route::get('s/{slug}', [PublicCollectionController::class, 'show'])->name('collection.show');
+    Route::post('s/{slug}', [PublicCollectionController::class, 'store'])->name('collection.store');
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [SpaceController::class, 'landing'])->name('dashboard');

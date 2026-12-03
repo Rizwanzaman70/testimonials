@@ -10,6 +10,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { edit } from '@/routes/spaces';
+import { show } from '@/routes/collection';
 import type { SpaceSummary } from '@/types/spaces';
 
 export default function SpaceCard({ space }: { space: SpaceSummary }) {
@@ -34,24 +35,13 @@ export default function SpaceCard({ space }: { space: SpaceSummary }) {
                         </Link>
                     </Button>
 
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={!space.can_visit}
-                        title={
-                            space.can_visit
-                                ? 'Open the collection page'
-                                : 'The collection page is not yet available'
-                        }
-                    >
-                        <ExternalLink />
-                        Visit
-                    </Button>
-
-                    {!space.can_visit && (
-                        <p className="text-xs text-muted-foreground">
-                            The collection page is not yet available.
-                        </p>
+                    {space.can_visit && space.slug && (
+                        <Button asChild variant="outline" size="sm">
+                            <Link href={show(space.slug)}>
+                                <ExternalLink />
+                                Visit
+                            </Link>
+                        </Button>
                     )}
                 </div>
             </CardContent>
