@@ -3,7 +3,7 @@ import Heading from '@/components/heading';
 import { dashboard, embed } from '@/routes/spaces';
 import type { SpaceNavigationItem } from '@/types/spaces';
 
-const sectionRoutes = { Dashboard: dashboard, Embed: embed };
+const sectionRoutes = { Embed: embed };
 
 type SpaceSectionProps = {
     space: SpaceNavigationItem;
@@ -16,17 +16,11 @@ export default function SpaceSection({ space, section }: SpaceSectionProps) {
             <Head title={`${section} · ${space.title}`} />
             <Heading
                 title={section}
-                description={
-                    section === 'Dashboard'
-                        ? "An overview of this Space's testimonials is coming soon."
-                        : space.title
-                }
+                description={space.title}
             />
-            {section !== 'Dashboard' && (
-                <div className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-                    {section} is coming soon.
-                </div>
-            )}
+            <div className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
+                {section} is coming soon.
+            </div>
         </div>
     );
 }
