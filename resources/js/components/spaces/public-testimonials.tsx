@@ -62,7 +62,11 @@ export function TestimonialCard({
             </blockquote>
             <p className="font-semibold">{testimonial.name}</p>
             {testimonial.answers.map((answer, index) => (
-                <div key={index} className="text-sm" style={{ color: theme.muted_text }}>
+                <div
+                    key={index}
+                    className="text-sm"
+                    style={{ color: theme.muted_text }}
+                >
                     {answer.imageUrl ? (
                         <img
                             src={answer.imageUrl}
@@ -72,7 +76,9 @@ export function TestimonialCard({
                         />
                     ) : (
                         <p className="whitespace-pre-wrap">
-                            <span className="font-medium">{answer.label}: </span>
+                            <span className="font-medium">
+                                {answer.label}:{' '}
+                            </span>
                             {answer.text}
                         </p>
                     )}
