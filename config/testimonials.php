@@ -81,6 +81,12 @@ return [
         'max_predefined_fields' => 6,
     ],
 
+    'collection' => [
+        'avatar_max_kilobytes' => 2048,
+        'avatar_max_dimension' => 2048,
+        'max_social_profiles' => 5,
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Plan Catalogue

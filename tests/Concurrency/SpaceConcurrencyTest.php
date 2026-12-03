@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Testing\TestDatabaseGuard;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Run several space creations for one account at the same time.
@@ -36,7 +37,7 @@ use Illuminate\Support\Facades\Schema;
  * @param  list<string>  $titles
  * @return list<array{ok: bool, message?: string}>
  */
-function runConcurrentCreations(User $owner, array $titles, ?string $slug = null): array
+function runConcurrentCreations(User $owner, array $titles, ?string $slug = null, ?Space $collectionSpace = null): array
 {
     $worker = base_path('tests/Concurrency/workers/worker.php');
 
@@ -58,6 +59,7 @@ function runConcurrentCreations(User $owner, array $titles, ?string $slug = null
             'owner_id' => $owner->getKey(),
             'title' => $title,
             'slug' => $slug,
+            'collection_space_id' => $collectionSpace?->id,
             'barrier' => $barrier,
             'ready' => $barrier.'.ready-'.$index,
         ]);
@@ -315,4 +317,19 @@ it('leaves no partially written space behind when a concurrent creation is refus
     // behind by a transaction that was rolled back.
     expect(Space::query()->where('user_id', $owner->getKey())->count())->toBe(3)
         ->and(SpaceField::query()->count())->toBe(0);
+});
+
+it('accepts only one of two submissions competing for the last testimonial slot', function () {
+    $space = Space::factory()->create();
+    Plan::query()->where('slug', 'free')->update(['max_testimonials_per_space' => 1]);
+
+    try {
+        $results = collect(runConcurrentCreations($space->user, ['Ada', 'Grace'], collectionSpace: $space));
+
+        expect($results->where('ok', true))->toHaveCount(1)
+            ->and($results->where('ok', false)->pluck('class')->all())->toBe([ValidationException::class])
+            ->and($space->testimonials()->count())->toBe(1);
+    } finally {
+        $space->testimonials()->forceDelete();
+    }
 });

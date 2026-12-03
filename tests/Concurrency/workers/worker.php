@@ -17,9 +17,11 @@
  * worker must not rely on them.
  */
 
+use App\Actions\Space\AcceptTestimonialAction;
 use App\Actions\Space\CreateSpaceAction;
 use App\Exceptions\SpaceQuotaExceededException;
 use App\Exceptions\SpaceSlugTakenException;
+use App\Models\Space;
 use App\Models\User;
 use App\Testing\TestDatabaseGuard;
 use App\Testing\TestDatabaseGuardException;
@@ -173,14 +175,21 @@ while (! file_exists($barrier)) {
 }
 
 try {
-    $action = app(CreateSpaceAction::class);
-
-    $space = $action->execute($owner, [
-        'title' => $payload['title'],
-        'slug' => $payload['slug'] ?? null,
-    ]);
-
-    echo json_encode(['ok' => true, 'space_id' => $space->getKey()]);
+    if (isset($payload['collection_space_id'])) {
+        $space = Space::query()->findOrFail($payload['collection_space_id']);
+        app(AcceptTestimonialAction::class)->execute($space, $space->collectionFields()->get(), [
+            'name' => $payload['title'],
+            'email' => 'guest@example.com',
+            'text' => 'A great experience.',
+        ], config('testimonials.disclosure.current_version'));
+        echo json_encode(['ok' => true]);
+    } else {
+        $space = app(CreateSpaceAction::class)->execute($owner, [
+            'title' => $payload['title'],
+            'slug' => $payload['slug'] ?? null,
+        ]);
+        echo json_encode(['ok' => true, 'space_id' => $space->getKey()]);
+    }
 } catch (SpaceQuotaExceededException|SpaceSlugTakenException $exception) {
     echo json_encode([
         'ok' => false,

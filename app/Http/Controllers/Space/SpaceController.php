@@ -30,9 +30,9 @@ class SpaceController extends Controller
                 'title' => $space->title,
                 'subtitle' => $space->subtitle,
                 'slug' => $space->slug,
-                'public_url' => $space->slug === null ? null : $this->publicUrl($space->slug),
+                'public_url' => $space->slug === null ? null : route('collection.show', ['slug' => $space->slug]),
                 'status' => $space->status->value,
-                'can_visit' => false,
+                'can_visit' => $space->slug !== null,
             ]);
 
         $archivedCount = $owner->spaces()
@@ -80,18 +80,5 @@ class SpaceController extends Controller
             'space' => ['id' => $space->id, 'title' => $space->title],
             'section' => $section,
         ]);
-    }
-
-    /**
-     * The public collection address of a space.
-     *
-     * The route itself belongs to the collection capability and does not exist
-     * yet, so the address is composed from the application URL rather than
-     * generated. That keeps the card's address correct the moment the route
-     * lands.
-     */
-    private function publicUrl(string $slug): string
-    {
-        return rtrim(config('app.url'), '/').'/s/'.$slug;
     }
 }
