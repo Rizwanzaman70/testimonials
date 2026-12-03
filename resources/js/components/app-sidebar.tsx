@@ -1,9 +1,21 @@
-import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, PanelsTopLeft } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import {
+    Check,
+    ChevronsUpDown,
+    Code2,
+    Inbox,
+    LayoutGrid,
+    Settings2,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
     Sidebar,
     SidebarContent,
@@ -12,58 +24,87 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    useSidebar,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
-import { index as spacesIndex } from '@/routes/spaces';
+import { dashboard, edit, embed, inbox, index } from '@/routes/spaces';
 import type { NavItem } from '@/types';
-
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-    {
-        title: 'Spaces',
-        href: spacesIndex(),
-        icon: PanelsTopLeft,
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
-    },
-];
+import type { SpaceNavigationItem } from '@/types/spaces';
 
 export function AppSidebar() {
+    const { space, switcherSpaces } = usePage<{ space?: SpaceNavigationItem }>()
+        .props;
+    const { isMobile, state } = useSidebar();
+    const selectedSpace = space?.title ?? 'All Spaces';
+    const items: NavItem[] = [];
+
+    if (space && switcherSpaces.some((option) => option.id === space.id)) {
+        items.push(
+            { title: 'Dashboard', href: dashboard(space.id), icon: LayoutGrid },
+            { title: 'Inbox', href: inbox(space.id), icon: Inbox },
+            { title: 'Embed', href: embed(space.id), icon: Code2 },
+        );
+    }
+
+    if (space) {
+        items.push({ title: 'Space', href: edit(space.id), icon: Settings2 });
+    }
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch>
-                                <AppLogo />
-                            </Link>
-                        </SidebarMenuButton>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <SidebarMenuButton
+                                    size="lg"
+                                    aria-label={`Switch Space (${selectedSpace})`}
+                                    tooltip={selectedSpace}
+                                >
+                                    <AppLogo selectedSpace={selectedSpace} />
+                                    <ChevronsUpDown className="ml-auto group-data-[collapsible=icon]:hidden" />
+                                </SidebarMenuButton>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                align="start"
+                                side={
+                                    !isMobile && state === 'collapsed'
+                                        ? 'right'
+                                        : 'bottom'
+                                }
+                                className="max-h-(--radix-dropdown-menu-content-available-height) min-w-48 overflow-y-auto"
+                            >
+                                <DropdownMenuItem asChild>
+                                    <Link href={index()}>
+                                        <span>All Spaces</span>
+                                        {!space && (
+                                            <Check className="ml-auto" />
+                                        )}
+                                    </Link>
+                                </DropdownMenuItem>
+                                {switcherSpaces.map((option) => (
+                                    <DropdownMenuItem key={option.id} asChild>
+                                        <Link href={dashboard(option.id)}>
+                                            <span className="max-w-56 truncate">
+                                                {option.title}
+                                            </span>
+                                            {space?.id === option.id && (
+                                                <Check className="ml-auto" />
+                                            )}
+                                        </Link>
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                {items.length > 0 && <NavMain items={items} />}
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

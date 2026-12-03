@@ -1,7 +1,8 @@
 import { Head } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import SpaceForm from '@/components/spaces/space-form';
-import { update } from '@/routes/spaces';
+import { dashboard, edit, update } from '@/routes/spaces';
+import type { SpaceNavigationItem } from '@/types/spaces';
 
 type Space = {
     id: number;
@@ -39,11 +40,20 @@ export default function SpacesEdit({ space }: { space: Space }) {
     );
 }
 
-SpacesEdit.layout = {
+SpacesEdit.layout = ({
+    space,
+    switcherSpaces,
+}: {
+    space: Space;
+    switcherSpaces: SpaceNavigationItem[];
+}) => ({
     breadcrumbs: [
         {
-            title: 'Spaces',
-            href: '/spaces',
+            title: space.title,
+            href: switcherSpaces.some((option) => option.id === space.id)
+                ? dashboard(space.id)
+                : edit(space.id),
         },
+        { title: 'Space', href: edit(space.id) },
     ],
-};
+});
