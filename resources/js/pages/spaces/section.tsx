@@ -14,10 +14,7 @@ export default function SpaceSection({ space, section }: SpaceSectionProps) {
     return (
         <div className="flex flex-1 flex-col gap-4 p-4">
             <Head title={`${section} · ${space.title}`} />
-            <Heading
-                title={section}
-                description={space.title}
-            />
+            <Heading title={section} description={space.title} />
             <div className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
                 {section} is coming soon.
             </div>

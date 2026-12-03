@@ -1,4 +1,8 @@
-# Spec Delta
+﻿# Spec Delta
+
+## Purpose
+
+Provide account-wide testimonial analytics and subscription usage with timezone-aware date filtering.
 
 ## ADDED Requirements
 

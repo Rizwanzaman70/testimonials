@@ -71,7 +71,9 @@ export default function Dashboard({ space, analytics }: Props) {
                             preserveScroll: true,
                             onStart: () => setError(''),
                             onError: (errors) =>
-                                setError(Object.values(errors).map(String).join(' ')),
+                                setError(
+                                    Object.values(errors).map(String).join(' '),
+                                ),
                         },
                     );
                 }}
@@ -119,7 +121,11 @@ export default function Dashboard({ space, analytics }: Props) {
                 )}
                 <Button type="submit">Apply</Button>
             </form>
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {error && (
+                <p role="alert" className="text-sm text-destructive">
+                    {error}
+                </p>
+            )}
             <p className="text-sm text-muted-foreground">
                 {analytics.start} to {analytics.end} · {analytics.timezone}
             </p>
@@ -143,8 +149,15 @@ export default function Dashboard({ space, analytics }: Props) {
                 <div className="h-64 w-full min-w-0">
                     <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={analytics.series}>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                            <XAxis dataKey="date" tick={{ fontSize: 11 }} minTickGap={24} />
+                            <CartesianGrid
+                                strokeDasharray="3 3"
+                                vertical={false}
+                            />
+                            <XAxis
+                                dataKey="date"
+                                tick={{ fontSize: 11 }}
+                                minTickGap={24}
+                            />
                             <YAxis allowDecimals={false} width={42} />
                             <Tooltip />
                             <Line
@@ -165,7 +178,9 @@ export default function Dashboard({ space, analytics }: Props) {
                     </p>
                 )}
                 <details className="mt-4 text-sm">
-                    <summary className="cursor-pointer">View chart data</summary>
+                    <summary className="cursor-pointer">
+                        View chart data
+                    </summary>
                     <div className="mt-2 max-h-64 overflow-auto">
                         <table className="w-full text-left">
                             <thead>
@@ -190,19 +205,23 @@ export default function Dashboard({ space, analytics }: Props) {
                 <section className="rounded-xl border p-5">
                     <h2 className="font-semibold">Plan usage</h2>
                     <p className="mt-2 text-sm">
-                        {analytics.heldSpaces} of {analytics.plan.maxSpaces} spaces
-                        used (including archived spaces).
+                        {analytics.heldSpaces} of {analytics.plan.maxSpaces}{' '}
+                        spaces used (including archived spaces).
                     </p>
                     <progress
                         className="mt-2 w-full"
                         aria-label="Spaces used"
-                        value={Math.min(analytics.heldSpaces, analytics.plan.maxSpaces)}
+                        value={Math.min(
+                            analytics.heldSpaces,
+                            analytics.plan.maxSpaces,
+                        )}
                         max={analytics.plan.maxSpaces}
                     />
                     {space && analytics.spaceTestimonials !== null && (
                         <p className="mt-3 text-sm">
                             {space.title}: {analytics.spaceTestimonials} of{' '}
-                            {analytics.plan.maxTestimonialsPerSpace} testimonials
+                            {analytics.plan.maxTestimonialsPerSpace}{' '}
+                            testimonials
                         </p>
                     )}
                     {analytics.plan.free && (
@@ -212,7 +231,9 @@ export default function Dashboard({ space, analytics }: Props) {
                             </p>
                             {analytics.billingUrl && (
                                 <Button asChild>
-                                    <Link href={analytics.billingUrl}>View billing</Link>
+                                    <Link href={analytics.billingUrl}>
+                                        View billing
+                                    </Link>
                                 </Button>
                             )}
                         </div>
