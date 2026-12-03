@@ -40,7 +40,7 @@ class StripeSubscriptionSync
         $quantity = is_array($first) && is_int($first['quantity'] ?? null) ? $first['quantity'] : null;
         $mapping = $priceId === null ? null : PlanStripePrice::query()->where('stripe_price_id', $priceId)->first();
         $plan = $mapping?->plan;
-        $verified = $plan !== null && $mapping !== null && $plan->slug === 'pro'
+        $verified = $mapping !== null && $plan !== null && $plan->slug === 'pro'
             && $quantity === 1 && ($price['livemode'] ?? null) === false
             && ($price['unit_amount'] ?? null) === $mapping->price_amount
             && ($price['currency'] ?? null) === $mapping->currency
@@ -77,7 +77,7 @@ class StripeSubscriptionSync
             'stripe_status' => $status,
             'stripe_price' => $priceId,
             'quantity' => $quantity,
-            'plan_id' => $verified ? $plan?->id : null,
+            'plan_id' => $verified ? $plan->id : null,
             'current_period_start' => $start,
             'current_period_end' => $end,
             'trial_ends_at' => $this->date($data['trial_end'] ?? null),
