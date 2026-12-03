@@ -13,6 +13,9 @@
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
+    --font-serif:
+        'Fraunces', ui-serif, Georgia, Cambria, 'Times New Roman', serif;
+
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
@@ -139,5 +142,64 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+}
+
+/*
+|--------------------------------------------------------------------------
+| Marketing tokens
+|--------------------------------------------------------------------------
+|
+| The marketing homepage carries its own warm-black and gold identity. These
+| tokens are deliberately scoped: the `:root` and `.dark` blocks above are the
+| application's global theme and are never repurposed, so the dashboard, the
+| authentication screens and the settings screens are unaffected.
+|
+| Every colour below was checked against the warm-black surface (`#0B0A09`)
+| and the card surface (`#141210`) for WCAG 2.1 AA contrast:
+|
+|   marketing-gold   #E9C46A  11.84:1 on surface   11.18:1 on card
+|   marketing-fg     #EDE8DF  16.21:1 on surface   15.31:1 on card
+|   marketing-muted  #A9A296   7.81:1 on surface    7.38:1 on card
+|   marketing-line   #6B6051   3.22:1 on surface    3.04:1 on card
+|
+*/
+
+@theme {
+    --color-marketing-surface: #0b0a09;
+    --color-marketing-surface-raised: #141210;
+    --color-marketing-surface-sunken: #060505;
+
+    --color-marketing-gold: #e9c46a;
+    --color-marketing-gold-soft: #d4b978;
+    --color-marketing-gold-deep: #a8853c;
+
+    --color-marketing-fg: #ede8df;
+    --color-marketing-fg-muted: #a9a296;
+
+    --color-marketing-line: #6b6051;
+    --color-marketing-line-soft: #332e29;
+
+    --color-marketing-focus: #f0d283;
+}
+
+@layer base {
+    .marketing-surface {
+        background-color: var(--color-marketing-surface);
+        color: var(--color-marketing-fg);
+    }
+
+    /*
+     * The global base layer paints a half-transparent neutral outline on
+     * every element (`* { @apply outline-ring/50 }`). On the warm-black
+     * marketing surface that neutral grey reads as a smudge, so the surface
+     * re-asserts the gold focus colour for its own descendants. The
+     * application's global theme is untouched: only the marketing subtree
+     * is affected.
+     */
+    .marketing-surface *,
+    .marketing-surface *::before,
+    .marketing-surface *::after {
+        outline-color: var(--color-marketing-focus);
     }
 }
