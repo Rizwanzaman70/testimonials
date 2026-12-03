@@ -80,7 +80,9 @@ class RetentionService
                 $this->purgeSpace($space);
             }
 
-            $locked->delete();
+            if (! $locked->delete()) {
+                throw new RuntimeException('Account purge failed.');
+            }
         });
     }
 
@@ -107,12 +109,15 @@ class RetentionService
      */
     private function paths(Builder $query): array
     {
-        return array_values($query
-            ->whereHas('spaceField', fn ($field) => $field->where('field_type', FieldType::Image))
-            ->get(['value'])
-            ->map(fn (TestimonialValue $answer): ?string => $answer->value)
-            ->filter(fn (?string $value): bool => $value !== null && $this->managedPath($value))
-            ->unique()->all());
+        $paths = [];
+        foreach ($query->whereHas('spaceField', fn ($field) => $field->where('field_type', FieldType::Image))->get(['value']) as $answer) {
+            $value = $answer->value;
+            if ($value !== null && $this->managedPath($value)) {
+                $paths[] = $value;
+            }
+        }
+
+        return array_values(array_unique($paths));
     }
 
     /** @param list<string> $paths */
@@ -184,7 +189,8 @@ class RetentionService
                                 throw new RuntimeException('Invalid managed asset path.');
                             }
 
-                            if (! TestimonialValue::query()->where('value', $locked->path)->exists()) {
+                            if (! TestimonialValue::query()->where('value', $locked->path)
+                                ->whereHas('spaceField', fn ($field) => $field->where('field_type', FieldType::Image))->exists()) {
                                 $disk = Storage::disk('local');
                                 if ($disk->exists($locked->path) && ! $disk->delete($locked->path)) {
                                     throw new RuntimeException('Asset deletion failed.');
