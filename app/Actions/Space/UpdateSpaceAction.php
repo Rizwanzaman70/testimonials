@@ -6,6 +6,7 @@ use App\Exceptions\SpaceSlugTakenException;
 use App\Models\Space;
 use App\Support\SpaceSlugConstraint;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 
 class UpdateSpaceAction
 {
@@ -22,14 +23,18 @@ class UpdateSpaceAction
     public function execute(Space $space, array $attributes): Space
     {
         try {
-            $space->fill([
-                'title' => $attributes['title'],
-                'subtitle' => $attributes['subtitle'] ?? null,
-                'prompt' => $attributes['prompt'] ?? null,
-                'slug' => $attributes['slug'],
-            ]);
+            return DB::transaction(function () use ($space, $attributes): Space {
+                $locked = Space::query()->lockForUpdate()->findOrFail($space->id);
+                $locked->fill([
+                    'title' => $attributes['title'],
+                    'subtitle' => $attributes['subtitle'] ?? null,
+                    'prompt' => $attributes['prompt'] ?? null,
+                    'slug' => $attributes['slug'],
+                ]);
+                $locked->save();
 
-            $space->save();
+                return $locked;
+            });
         } catch (UniqueConstraintViolationException $exception) {
             // The request checked the slug for uniqueness before the write, but
             // a concurrent edit can take the slug in between. The loser of that
@@ -41,7 +46,5 @@ class UpdateSpaceAction
 
             throw $exception;
         }
-
-        return $space;
     }
 }
