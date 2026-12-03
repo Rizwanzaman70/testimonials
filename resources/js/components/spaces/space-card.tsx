@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import { ExternalLink, Pencil } from 'lucide-react';
 import PublicUrlField from '@/components/spaces/public-url-field';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,7 @@ import { edit } from '@/routes/spaces';
 import { show } from '@/routes/collection';
 import type { SpaceSummary } from '@/types/spaces';
 
-export default function SpaceCard({ space }: { space: SpaceSummary }) {
+export default function SpaceCard({ space, actions }: { space: SpaceSummary; actions?: ReactNode }) {
     return (
         <Card className="flex flex-col">
             <CardHeader>
@@ -43,6 +44,7 @@ export default function SpaceCard({ space }: { space: SpaceSummary }) {
                             </Link>
                         </Button>
                     )}
+                    {actions}
                 </div>
             </CardContent>
         </Card>
