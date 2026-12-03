@@ -29,7 +29,7 @@ class PublicTestimonialPresenter
             $query->limit($limit);
         }
 
-        return $query->get()->map(function (Testimonial $testimonial) use ($fieldIds, $showRating, $imageUrl): array {
+        return array_values($query->get()->map(function (Testimonial $testimonial) use ($fieldIds, $showRating, $imageUrl): array {
             $answers = [];
 
             foreach ($testimonial->testimonialValues->sortBy(fn (TestimonialValue $answer) => $answer->spaceField?->display_order) as $answer) {
@@ -55,7 +55,7 @@ class PublicTestimonialPresenter
                 'rating' => $showRating ? $testimonial->rating : null,
                 'answers' => $answers,
             ];
-        })->values()->all();
+        })->all());
     }
 
     /** @param list<int> $fieldIds */
