@@ -20,6 +20,26 @@ pest()->extend(TestCase::class)
 
 /*
 |--------------------------------------------------------------------------
+| Test database guard doubles
+|--------------------------------------------------------------------------
+|
+| The live checks of the test database guard are driven by controlled
+| connection doubles. A double replaces the cached connection instance in the
+| DatabaseManager, which is only safe while no enclosing transaction is
+| managed on that connection: `RefreshDatabase` would otherwise roll back on
+| the double instead of on the live connection it opened the transaction on.
+|
+| These tests therefore run without `RefreshDatabase`. They only read the
+| connected database name and the PDO driver from the disposable database, so
+| they need no schema and no migration of their own.
+|
+*/
+
+pest()->extend(TestCase::class)
+    ->in('DatabaseGuard');
+
+/*
+|--------------------------------------------------------------------------
 | Expectations
 |--------------------------------------------------------------------------
 |
