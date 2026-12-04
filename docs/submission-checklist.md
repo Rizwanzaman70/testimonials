@@ -21,16 +21,16 @@ Use this checklist with the course's actual LMS instructions. The repository is 
 
 ## Suggested demonstration (approximately four minutes)
 
-| Time      | Demonstration                                                                                                                      |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 0:00–0:25 | Explain the business problem, architecture and account dashboard.                                                                  |
-| 0:25–0:55 | Create or select a disposable Space; configure theme, rating and one custom field.                                                 |
-| 0:55–1:30 | Copy the public collection URL, open in a private browser window and submit a fictional testimonial with optional consent.         |
-| 1:30–2:05 | Return to the inbox, favourite and select the submission for Wall of Love, then demonstrate hide/show.                             |
-| 2:05–2:40 | Open the public Wall of Love and customize an embeddable widget; preview it and show a copied snippet in an external test page.    |
+| Time      | Demonstration                                                                                                                                        |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0:00–0:25 | Explain the business problem, architecture and account dashboard.                                                                                    |
+| 0:25–0:55 | Create or select a disposable Space; configure theme, rating and one custom field.                                                                   |
+| 0:55–1:30 | Copy the public collection URL, open in a private browser window and submit a fictional testimonial with optional consent.                           |
+| 1:30–2:05 | Return to the inbox, favourite and select the submission for Wall of Love, then demonstrate hide/show.                                               |
+| 2:05–2:40 | Open the public Wall of Love and customize an embeddable widget; preview it and show a copied snippet in an external test page.                      |
 | 2:40–3:10 | Show date filters, analytics, billing usage and Free/Pro comparison; demonstrate verified sandbox activation or explain the credential prerequisite. |
-| 3:10–3:35 | Show archive and restoration on disposable data; do not purge valuable data.                                                       |
-| 3:35–4:00 | Show OpenSpec history, ERD, feature branches and passing quality checks. Explain any remaining external verification.              |
+| 3:10–3:35 | Show archive and restoration on disposable data; do not purge valuable data.                                                                         |
+| 3:35–4:00 | Show OpenSpec history, ERD, feature branches and passing quality checks. Explain any remaining external verification.                                |
 
 Use fictional names and email addresses for demonstration. Hide credentials, private tokens and unnecessary personal information. Record only actual features and test results. Do not describe mocked payment tests as completed transactions.
 

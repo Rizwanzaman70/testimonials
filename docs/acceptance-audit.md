@@ -4,24 +4,24 @@ Date: 2026-12-04 (updated following local sandbox verification). Basis: reconcil
 
 ## Requirements traceability
 
-| PRD section                | Implementation and evidence                                                                                                                  | Status                                                                              |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| 5.1 Authentication/account | Fortify, verified owner routes, email normalization; final timezone setting and validation tests                                             | Implemented; timezone regression passed                                             |
-| 5.2 Dashboard              | Account overview and per-Space dashboard, date ranges, unique normalized email count, chart, plan/usage, upgrade link                        | Implemented; DashboardAnalyticsTest                                                 |
-| 5.3 Spaces                 | Create/edit, unique collection slug, public link, archive/unarchive, recoverable deletion, quota-safe restore                                | Implemented; Space Management and DataLifecycleTest                                 |
-| 5.4 Fields                 | Six predefined fields, custom short/long text and URL, rating, order, modes, theme preview, field retirement and visibility guards           | Implemented; collection settings and field integrity tests                          |
-| 5.5 Collection             | Guest form, validation, quota, optional consent, replay protection, honeypot, rate limits and private avatar storage                         | Implemented; public collection regression suite                                     |
-| 5.6 Inbox                  | Search/filter, favourite, selection, hide, edit, consent withdrawal, pagination, deletion and restoration                                    | Implemented; inbox and lifecycle tests                                              |
-| 5.7 Wall of Love           | Owner settings, independent field selection, guest display and scoped image endpoint                                                         | Implemented; WallOfLoveTest                                                         |
-| 5.8 Embeds                 | Multiple widgets, masonry/carousel, live preview, style options, iframe loader, per-widget field visibility and public image checks          | Implemented; EmbeddableWidgetsTest and reported external embed check                |
-| 5.9 Consent                | Optional versioned disclosure, server-issued token, public eligibility predicate and withdrawal                                              | Implemented; collection and public display tests                                    |
-| 5.10 Retention             | Configurable 30-day window, scoped restore, permanent-delete confirmation, relational deletion order, durable cleanup tasks, hourly schedule | Implemented; nine lifecycle tests passed                                            |
+| PRD section                | Implementation and evidence                                                                                                                  | Status                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| 5.1 Authentication/account | Fortify, verified owner routes, email normalization; final timezone setting and validation tests                                             | Implemented; timezone regression passed                                                    |
+| 5.2 Dashboard              | Account overview and per-Space dashboard, date ranges, unique normalized email count, chart, plan/usage, upgrade link                        | Implemented; DashboardAnalyticsTest                                                        |
+| 5.3 Spaces                 | Create/edit, unique collection slug, public link, archive/unarchive, recoverable deletion, quota-safe restore                                | Implemented; Space Management and DataLifecycleTest                                        |
+| 5.4 Fields                 | Six predefined fields, custom short/long text and URL, rating, order, modes, theme preview, field retirement and visibility guards           | Implemented; collection settings and field integrity tests                                 |
+| 5.5 Collection             | Guest form, validation, quota, optional consent, replay protection, honeypot, rate limits and private avatar storage                         | Implemented; public collection regression suite                                            |
+| 5.6 Inbox                  | Search/filter, favourite, selection, hide, edit, consent withdrawal, pagination, deletion and restoration                                    | Implemented; inbox and lifecycle tests                                                     |
+| 5.7 Wall of Love           | Owner settings, independent field selection, guest display and scoped image endpoint                                                         | Implemented; WallOfLoveTest                                                                |
+| 5.8 Embeds                 | Multiple widgets, masonry/carousel, live preview, style options, iframe loader, per-widget field visibility and public image checks          | Implemented; EmbeddableWidgetsTest and reported external embed check                       |
+| 5.9 Consent                | Optional versioned disclosure, server-issued token, public eligibility predicate and withdrawal                                              | Implemented; collection and public display tests                                           |
+| 5.10 Retention             | Configurable 30-day window, scoped restore, permanent-delete confirmation, relational deletion order, durable cleanup tasks, hourly schedule | Implemented; nine lifecycle tests passed                                                   |
 | 5.11 Billing               | Billing page, plan catalogue, test Checkout/portal, signed webhook ledger, subscription sync, retry/prune schedule                           | Implemented; synthetic tests and real sandbox Checkout, portal and Pro activation verified |
-| 6 Business rules           | Free and Pro quotas, ownership, derived entitlement, shared public visibility predicate, no deletion on downgrade                            | Implemented; entitlement/ownership/quota suites                                     |
-| 8 UX                       | Responsive layouts, themes, labels, validation and confirmations                                                                             | Implemented; complete cross-browser/accessibility audit not performed               |
-| 9 Security                 | Server-side checks, composite FKs, private assets, event redaction, environment secrets, scoped public data                                  | Implemented; tests and CI; independent penetration test not performed               |
-| 10 Analytics               | Derived counts, date-filtered charts and account timezone                                                                                    | Implemented; timezone setting verified locally                                      |
-| 13 Setup                   | Environment example, database and sandbox setup, scheduler instructions                                                                      | Documented; production infrastructure not provisioned                               |
+| 6 Business rules           | Free and Pro quotas, ownership, derived entitlement, shared public visibility predicate, no deletion on downgrade                            | Implemented; entitlement/ownership/quota suites                                            |
+| 8 UX                       | Responsive layouts, themes, labels, validation and confirmations                                                                             | Implemented; complete cross-browser/accessibility audit not performed                      |
+| 9 Security                 | Server-side checks, composite FKs, private assets, event redaction, environment secrets, scoped public data                                  | Implemented; tests and CI; independent penetration test not performed                      |
+| 10 Analytics               | Derived counts, date-filtered charts and account timezone                                                                                    | Implemented; timezone setting verified locally                                             |
+| 13 Setup                   | Environment example, database and sandbox setup, scheduler instructions                                                                      | Documented; production infrastructure not provisioned                                      |
 
 ## Verification evidence
 
@@ -60,15 +60,15 @@ PR #11 merged at commit `0adecead7186e7e508a7f49445caa39ce6064ff5`. GitHub Actio
 
 ## Local browser and Stripe verification — 2026-12-04
 
-| Check | Observed result |
-| --- | --- |
-| Public collection profile photo | Owner confirmed successful upload after configuring a writable PHP temporary directory. |
-| Submission throttling | Repeated attempts triggered the existing rate limit; isolated local cache reset enabled further testing. |
-| Sandbox Checkout | Pro Checkout enabled after configuring sandbox keys, signing secret and matching monthly Price. |
-| Test payment | Stripe portal showed a paid USD 9.99 invoice and active Testimonials Pro subscription. |
-| Customer Portal | Opened successfully from the application. |
-| External webhook | Stripe CLI forwarded `customer.subscription.updated` to `/stripe/webhook`; Laravel returned HTTP 200. |
-| Local subscription | Billing page displayed Pro, active, and the billing period end after synchronization. |
-| Plan limits and cancellation | Owner reported completing the remaining checks; no separate detailed cancellation/downgrade evidence is recorded here. |
+| Check                           | Observed result                                                                                                        |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Public collection profile photo | Owner confirmed successful upload after configuring a writable PHP temporary directory.                                |
+| Submission throttling           | Repeated attempts triggered the existing rate limit; isolated local cache reset enabled further testing.               |
+| Sandbox Checkout                | Pro Checkout enabled after configuring sandbox keys, signing secret and matching monthly Price.                        |
+| Test payment                    | Stripe portal showed a paid USD 9.99 invoice and active Testimonials Pro subscription.                                 |
+| Customer Portal                 | Opened successfully from the application.                                                                              |
+| External webhook                | Stripe CLI forwarded `customer.subscription.updated` to `/stripe/webhook`; Laravel returned HTTP 200.                  |
+| Local subscription              | Billing page displayed Pro, active, and the billing period end after synchronization.                                  |
+| Plan limits and cancellation    | Owner reported completing the remaining checks; no separate detailed cancellation/downgrade evidence is recorded here. |
 
 The original upload error occurred before Laravel could process the file. The original listener event list was misparsed in Windows PowerShell; `stripe listen --all-snapshot --forward-to http://localhost:8000/stripe/webhook` resolved the warning. A harmless metadata update on the existing sandbox subscription triggered synchronization without a second purchase. These were local configuration fixes, not application source changes. No secrets or personal billing identifiers are recorded.
