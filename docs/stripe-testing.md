@@ -8,8 +8,10 @@ The billing page is available even without Stripe credentials. Checkout is disab
 2. Install Stripe CLI from https://docs.stripe.com/stripe-cli and authenticate using `stripe login`. In a separate terminal run:
 
 ```powershell
-stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.payment_succeeded,invoice.payment_failed,invoice.paid --forward-to http://localhost:8000/stripe/webhook
+stripe listen --all-snapshot --forward-to http://localhost:8000/stripe/webhook
 ```
+
+Keep the listener running in its own terminal. This command was verified with the installed Stripe CLI on Windows PowerShell on 2026-12-04. If using an older CLI that does not support `--all-snapshot`, consult `stripe listen --help` and pass the supported snapshot event selection (quote a comma-separated `--events` value as a single argument in PowerShell). Do not proceed if the listener reports invalid event names.
 
 3. Set the following in the local ignored `.env` (not `.env.example` or source control). Replace placeholders privately with test credentials and the actual Price ID. The webhook signing secret is the one printed by the listener.
 
@@ -29,4 +31,13 @@ STRIPE_PRO_CURRENCY=usd
 
 ## Maintenance
 
-Run Laravel's scheduler (`php artisan schedule:work` during local development or the platform's scheduler in deployment). `php artisan testimonials:maintain-webhooks` retries unresolved or abandoned claims and prunes processed payloads after the configured window; it does not erase event identifiers. Failures are recorded with sanitized categories in the `stripe` log channel and durable ledger. The automated tests use signed synthetic events and a mocked Stripe gateway, not real payments. A real sandbox checkout and portal require the account and credentials above. Do not mark external verification complete unless it actually ran. Live activation is deliberately unsupported in this branch; confirm intended price/currency, account, security and operational requirements before enabling real charges.
+Run Laravel's scheduler (`php artisan schedule:work` during local development or the platform's scheduler in deployment). `php artisan testimonials:maintain-webhooks` retries unresolved or abandoned claims and prunes processed payloads after the configured window; it does not erase event identifiers. Failures are recorded with sanitized categories in the `stripe` log channel and durable ledger. The automated tests use signed synthetic events and a mocked Stripe gateway, not real payments. A real sandbox checkout and portal require the account and credentials above. The local sandbox flow was verified on 2026-12-04; see the record below. Live activation is deliberately unsupported in this branch; confirm intended price/currency, account, security and operational requirements before enabling real charges.
+
+## Verified local sandbox run — 2026-12-04
+
+- A matching USD 9.99 monthly sandbox Price was configured; Checkout completed using a test payment method and the invoice was marked paid.
+- Customer Portal opened and displayed the active subscription.
+- Initial local plan remained Free because the listener event argument was invalid. Restarting the listener with `--all-snapshot` removed the warning. Updating metadata on the existing subscription (preserving `type=default`) generated `customer.subscription.updated`; the endpoint returned HTTP 200 and the local billing page displayed Pro and active.
+- The owner reported completing the remaining local checks. Detailed evidence of cancellation, period-end downgrade and retention was not captured; repeat those checks when required. No live charges, production deployment, or remote cancellation on account deletion are claimed.
+
+If an existing paid sandbox subscription is not reflected locally, do not create another subscription. Confirm the listener is running in the correct sandbox and its signing secret matches the ignored `.env`. Check the Stripe log and webhook ledger, and use `php artisan testimonials:maintain-webhooks` for recorded failed events. Once the listener is ready, a harmless metadata change on the existing sandbox subscription can generate a fresh signed update; verify the HTTP response and the local entitlement. Never share signing secrets or commit credentials.

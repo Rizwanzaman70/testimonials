@@ -13,7 +13,7 @@ A multi-tenant testimonial collection and management SaaS developed for the Agen
 - Free/Pro quota enforcement, billing page, sandbox Checkout and Customer Portal integration.
 - Durable private asset cleanup, signed Stripe webhook processing, retries and payload retention.
 
-**Status:** all planned feature groups are implemented, including account timezone settings. Final local regression: 529 tests passed, zero failed, 2,034 assertions. Final integration pull request quality checks remain pending. The Stripe integration has passed signed synthetic-event tests and the billing page has been checked in a browser. Real Stripe sandbox Checkout, Customer Portal and external webhook delivery still require authorized test credentials. Production payments are disabled.
+**Status:** all planned feature groups are implemented, including account timezone settings. Final local regression: 529 tests passed, zero failed, 2,034 assertions. Final integration PR #12 is merged; GitHub Actions and SonarCloud checks passed. On 2026-12-04, the owner verified browser profile-photo uploads, real Stripe sandbox Checkout, a paid test invoice, Customer Portal access, signed webhook delivery (HTTP 200), and local Pro activation. Production payments are disabled.
 
 ## Technology stack
 
@@ -56,7 +56,7 @@ composer dev
 
 Open http://localhost:8000. Keep the terminal running. If the development runner is unavailable, use `php artisan serve --host=127.0.0.1 --port=8000` after building assets. Register an account and use the verification link from your local mail setup. The default development mailer writes messages to the Laravel log; never share verification tokens or log files publicly.
 
-Private avatar files are served by authorized application endpoints; no public storage symlink is required for these files.
+Private avatar files are served by authorized application endpoints; no public storage symlink is required for these files. If PHP reports `File upload error - unable to create a temporary file`, create a writable private temporary directory outside the web root and set `upload_tmp_dir` and `sys_temp_dir` in the active `php.ini`, then restart the PHP server. Keep GD enabled. The application accepts JPEG, PNG and WebP photos up to 2 MB and 2048 × 2048 pixels. Local failed attempts also count toward submission rate limits; refresh the form after clearing the cache only in an isolated local environment.
 
 ## Plans and Stripe sandbox
 
@@ -67,7 +67,7 @@ Private avatar files are served by authorized application endpoints; no public s
 
 Archived Spaces count toward usage; soft-deleted records do not. Downgrades retain existing data and restrict new writes when applicable limits are reached. USD pricing is provisional, not confirmed for production.
 
-Checkout is disabled by default. Follow [Stripe sandbox setup](docs/stripe-testing.md) to configure a matching test Price and credentials. Never commit real secrets. Real sandbox transactions are not yet verified; live billing is intentionally unsupported.
+Checkout is disabled by default. Follow [Stripe sandbox setup](docs/stripe-testing.md) to configure a matching test Price and credentials. Never commit real secrets. Sandbox Checkout, portal access and subscription synchronization were verified on 2026-12-04. The owner reported completing the remaining local checks; detailed cancellation/downgrade evidence was not captured in this record. Live billing is intentionally unsupported.
 
 ## Scheduled maintenance
 

@@ -11,10 +11,10 @@ Use this checklist with the course's actual LMS instructions. The repository is 
 - [x] OpenSpec proposals, designs, tasks and archived feature history.
 - [x] Documented use of skills, MCP, OpenSpec and parallel Git worktrees.
 - [x] README with installation, implemented scope and outstanding limitations.
-- [ ] Final full regression checks and quality gate on the final branch.
-- [ ] Confirm final branch merged and clean main branch.
-- [ ] Verify real Stripe sandbox payment flow if authorized credentials are available; otherwise disclose as incomplete external verification.
-- [ ] Capture screenshots or a 2–5 minute demonstration recording.
+- [x] Final full regression checks and quality gate on the implementation branch (529 tests; PR #12 CI and SonarCloud passed).
+- [x] Confirm final implementation branch merged into main (PR #12). Check local working tree after pulling documentation updates.
+- [x] Verify real Stripe sandbox payment flow: Checkout, paid test invoice, Customer Portal, HTTP 200 webhook and local Pro activation (2026-12-04). Detailed cancellation/downgrade evidence not recorded.
+- [x] Capture screenshots or a 2–5 minute demonstration recording (owner reported recording complete; additional screenshots show sandbox portal and active local Pro plan).
 - [ ] Review and submit a personal 200–300 word reflection in PDF or DOCX.
 - [ ] Grant repository access to the instructor's verified GitHub account.
 - [ ] Upload required evidence and submit through LMS.
@@ -28,7 +28,7 @@ Use this checklist with the course's actual LMS instructions. The repository is 
 | 0:55–1:30 | Copy the public collection URL, open in a private browser window and submit a fictional testimonial with optional consent.         |
 | 1:30–2:05 | Return to the inbox, favourite and select the submission for Wall of Love, then demonstrate hide/show.                             |
 | 2:05–2:40 | Open the public Wall of Love and customize an embeddable widget; preview it and show a copied snippet in an external test page.    |
-| 2:40–3:10 | Show date filters, analytics, billing usage and Free/Pro comparison; explain why Checkout is disabled without sandbox credentials. |
+| 2:40–3:10 | Show date filters, analytics, billing usage and Free/Pro comparison; demonstrate verified sandbox activation or explain the credential prerequisite. |
 | 3:10–3:35 | Show archive and restoration on disposable data; do not purge valuable data.                                                       |
 | 3:35–4:00 | Show OpenSpec history, ERD, feature branches and passing quality checks. Explain any remaining external verification.              |
 
